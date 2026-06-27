@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@plugin "@tailwindcss/typography";
 
 @theme {
   --color-bg-page: #0D0D12;
@@ -44,4 +45,20 @@ body {
 ::-webkit-scrollbar-thumb {
   background: #2a2a33;
   border-radius: 3px;
+}
+
+/* AchievementToast slide-in animation */
+@keyframes slide-in-from-right {
+  from {
+    opacity: 0;
+    transform: translateX(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-slide-in-right {
+  animation: slide-in-from-right 0.35s ease-out forwards;
 }
