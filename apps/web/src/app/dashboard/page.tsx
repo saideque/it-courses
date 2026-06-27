@@ -1,0 +1,84 @@
+'use client'
+import { useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { useAuthStore } from '@/store/authStore'
+import { api } from '@/lib/api'
+import { XpBadge } from '@/components/gamification/XpBadge'
+import { StreakBadge } from '@/components/gamification/StreakBadge'
+import { Card } from '@/components/ui/Card'
+import { Trophy, BookOpen, Flame } from 'lucide-react'
+
+const ACHIEVEMENT_LABELS: Record<string, string> = {
+  FIRST_LESSON: 'Первый урок',  FIRST_COURSE: 'Первый курс',
+  STREAK_7: 'Серия 7 дней',     STREAK_30: 'Серия 30 дней',
+  XP_100: '100 XP',             XP_1000: '1000 XP',
+}
+
+type DashboardStats = {
+  totalXp: number
+  currentStreak: number
+  longestStreak: number
+  completedLessons: number
+  completedCourses: number
+  achievements: Array<{ id: string; type: string; unlockedAt: string }>
+}
+
+export default function DashboardPage() {
+  const { isAuthenticated, user } = useAuthStore()
+  const router = useRouter()
+  const [stats, setStats] = useState<DashboardStats | null>(null)
+
+  useEffect(() => {
+    if (!isAuthenticated) { router.push('/auth/login'); return }
+    api.me.stats().then(r => setStats(r.data.data as DashboardStats))
+  }, [isAuthenticated, router])
+
+  if (!stats) return <div className="flex items-center justify-center h-64 text-text-muted">Загрузка...</div>
+
+  return (
+    <div className="max-w-4xl mx-auto px-4 py-12">
+      <div className="flex items-center gap-3 mb-2">
+        <h1 className="text-2xl font-semibold text-text-primary">Прогресс</h1>
+        <XpBadge xp={stats.totalXp} />
+        <StreakBadge streak={stats.currentStreak} />
+      </div>
+      <p className="text-text-muted text-sm mb-8">{user?.email}</p>
+
+      {/* Stats cards */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-12">
+        {[
+          { icon: <Flame size={18} className="text-accent" />, value: stats.totalXp, label: 'Всего XP' },
+          { icon: <Flame size={18} className="text-accent" />, value: stats.currentStreak, label: 'Текущая серия' },
+          { icon: <BookOpen size={18} className="text-blue-400" />, value: stats.completedLessons, label: 'Уроков пройдено' },
+          { icon: <Trophy size={18} className="text-amber-400" />, value: stats.achievements?.length ?? 0, label: 'Достижений' },
+        ].map(s => (
+          <Card key={s.label} className="text-center py-5">
+            <div className="flex justify-center mb-2">{s.icon}</div>
+            <p className="text-2xl font-semibold text-text-primary">{s.value}</p>
+            <p className="text-xs text-text-hint mt-1">{s.label}</p>
+          </Card>
+        ))}
+      </div>
+
+      {/* Achievements */}
+      {stats.achievements && stats.achievements.length > 0 && (
+        <div>
+          <h2 className="text-base font-medium text-text-primary mb-4">Достижения</h2>
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+            {stats.achievements.map(a => (
+              <div key={a.id} className="flex items-center gap-3 bg-bg-card border border-border rounded-card px-4 py-3">
+                <div className="w-8 h-8 rounded-full bg-amber-500/15 flex items-center justify-center shrink-0">
+                  <Trophy size={15} className="text-amber-400" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-text-primary">{ACHIEVEMENT_LABELS[a.type] ?? a.type}</p>
+                  <p className="text-xs text-text-hint">{new Date(a.unlockedAt).toLocaleDateString('ru')}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
