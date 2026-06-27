@@ -7,6 +7,7 @@ import { lessonsRoutes } from './routes/lessons'
 import { progressRoutes } from './routes/progress'
 import { gamificationRoutes } from './routes/gamification'
 import { codeRoutes } from './routes/code'
+import { prisma } from './lib/prisma'
 
 export async function buildApp(): Promise<FastifyInstance> {
   const app = Fastify({
@@ -24,6 +25,11 @@ export async function buildApp(): Promise<FastifyInstance> {
   app.register(codeRoutes, { prefix: '/code' })
 
   app.get('/health', async () => ({ status: 'ok' }))
+
+  // Close the Prisma connection pool on graceful shutdown / test teardown.
+  app.addHook('onClose', async () => {
+    await prisma.$disconnect()
+  })
 
   return app
 }
