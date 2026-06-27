@@ -33,15 +33,17 @@ export async function authRoutes(app: FastifyInstance) {
     if (!parsed.success) return reply.status(400).send({ error: 'Validation error', statusCode: 400 })
 
     const { email, password } = parsed.data
+    let user: { id: string; email: string; role: string }
     try {
-      const user = await authService.login(email, password)
-      const accessToken = app.signAccess({ userId: user.id, email: user.email, role: user.role })
-      const refreshToken = app.signRefresh({ userId: user.id })
-      await authService.storeRefreshToken(user.id, refreshToken, new Date(Date.now() + REFRESH_EXPIRES_MS))
-      return reply.send({ data: { accessToken, refreshToken, user } })
+      user = await authService.login(email, password)
     } catch {
       return reply.status(401).send({ error: 'Invalid credentials', statusCode: 401 })
     }
+
+    const accessToken = app.signAccess({ userId: user.id, email: user.email, role: user.role })
+    const refreshToken = app.signRefresh({ userId: user.id })
+    await authService.storeRefreshToken(user.id, refreshToken, new Date(Date.now() + REFRESH_EXPIRES_MS))
+    return reply.send({ data: { accessToken, refreshToken, user } })
   })
 
   app.post('/refresh', async (req, reply) => {

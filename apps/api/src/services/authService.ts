@@ -30,7 +30,11 @@ export const authService = {
   },
 
   async storeRefreshToken(userId: string, token: string, expiresAt: Date) {
-    await prisma.refreshToken.create({ data: { userId, token, expiresAt } })
+    await prisma.refreshToken.upsert({
+      where: { token },
+      update: { userId, expiresAt },
+      create: { userId, token, expiresAt },
+    })
   },
 
   async rotateRefreshToken(oldToken: string, userId: string, newToken: string, expiresAt: Date) {
