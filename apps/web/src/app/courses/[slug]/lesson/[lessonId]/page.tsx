@@ -9,6 +9,7 @@ import { ConsoleOutput } from '@/components/lesson/ConsoleOutput'
 import { AchievementToast } from '@/components/gamification/AchievementToast'
 import { useProgressStore } from '@/store/progressStore'
 import { useAuthStore } from '@/store/authStore'
+import { runCode, isRunnableLanguage } from '@/lib/codeRunner'
 
 export default function LessonPage() {
   const { slug, lessonId } = useParams<{ slug: string; lessonId: string }>()
@@ -39,10 +40,37 @@ export default function LessonPage() {
     setIsRunning(true)
     setResult(null)
     try {
-      const res = await api.code.submit({ lessonId: lesson.id, code, language: courseLanguage })
-      setResult(res.data.data)
+      // Languages we can't execute in the browser yet (Python, Java, C++, ...).
+      if (!isRunnableLanguage(courseLanguage)) {
+        setResult({
+          passed: false,
+          results: lesson.testCases.map((tc) => ({
+            testCaseId: tc.id,
+            description: tc.description,
+            passed: false,
+            actualOutput: null,
+          })),
+          stdout: null,
+          stderr: `Запуск в браузере пока доступен только для JavaScript и TypeScript. Для «${courseLanguage}» выполнение добавим позже.`,
+          compileOutput: null,
+        })
+        return
+      }
 
-      if (res.data.data.passed) {
+      // Run the code client-side and compare its output to each test case.
+      const run = await runCode(code, courseLanguage)
+      const actual = run.stdout.trim()
+      const results = lesson.testCases.map((tc) => ({
+        testCaseId: tc.id,
+        description: tc.description,
+        passed: !run.stderr && actual === tc.expectedOutput.trim(),
+        actualOutput: run.stderr ?? actual,
+      }))
+      const passed = results.length > 0 && results.every((r) => r.passed)
+      setResult({ passed, results, stdout: run.stdout, stderr: run.stderr, compileOutput: null })
+
+      // XP and streak are still awarded server-side so they can't be faked.
+      if (passed) {
         const progressRes = await api.progress.complete(lesson.id)
         const { xpEarned, unlockedAchievements } = progressRes.data.data
         markComplete(lesson.id, xpEarned)
