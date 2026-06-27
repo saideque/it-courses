@@ -14,7 +14,7 @@ import { runCode, isRunnableLanguage } from '@/lib/codeRunner'
 export default function LessonPage() {
   const { slug, lessonId } = useParams<{ slug: string; lessonId: string }>()
   const router = useRouter()
-  const { isAuthenticated } = useAuthStore()
+  const { isAuthenticated, hasHydrated } = useAuthStore()
   const { totalXp, currentStreak, markComplete, addAchievement } = useProgressStore()
 
   const [lesson, setLesson] = useState<Lesson | null>(null)
@@ -23,6 +23,7 @@ export default function LessonPage() {
   const [isRunning, setIsRunning] = useState(false)
 
   useEffect(() => {
+    if (!hasHydrated) return // wait until persisted auth state is restored
     if (!isAuthenticated) { router.push('/auth/login'); return }
 
     // Fetch lesson and course in parallel to get correct language
@@ -33,7 +34,7 @@ export default function LessonPage() {
       setLesson(lessonRes.data.data)
       setCourseLanguage(courseRes.data.data.language)
     })
-  }, [lessonId, slug, isAuthenticated, router])
+  }, [lessonId, slug, isAuthenticated, hasHydrated, router])
 
   const handleSubmit = async (code: string) => {
     if (!lesson) return

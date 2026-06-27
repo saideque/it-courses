@@ -24,14 +24,15 @@ type DashboardStats = {
 }
 
 export default function DashboardPage() {
-  const { isAuthenticated, user } = useAuthStore()
+  const { isAuthenticated, user, hasHydrated } = useAuthStore()
   const router = useRouter()
   const [stats, setStats] = useState<DashboardStats | null>(null)
 
   useEffect(() => {
+    if (!hasHydrated) return // wait until persisted auth state is restored
     if (!isAuthenticated) { router.push('/auth/login'); return }
     api.me.stats().then(r => setStats(r.data.data as DashboardStats))
-  }, [isAuthenticated, router])
+  }, [hasHydrated, isAuthenticated, router])
 
   if (!stats) return <div className="flex items-center justify-center h-64 text-text-muted">Загрузка...</div>
 
