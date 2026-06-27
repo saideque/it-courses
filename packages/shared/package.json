@@ -1,0 +1,9 @@
+{
+  "name": "@it-courses/shared",
+  "version": "0.0.1",
+  "private": true,
+  "main": "./src/types.ts",
+  "exports": {
+    ".": "./src/types.ts"
+  }
+}
