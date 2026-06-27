@@ -1,0 +1,150 @@
+// apps/api/prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  FREE
+  PREMIUM
+  ADMIN
+}
+
+enum Difficulty {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
+enum CourseCategory {
+  FRONTEND
+  BACKEND
+  DEVOPS
+  API
+}
+
+enum AchievementType {
+  FIRST_LESSON
+  FIRST_COURSE
+  STREAK_7
+  STREAK_30
+  XP_100
+  XP_1000
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String
+  role         Role      @default(FREE)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  progress      UserProgress[]
+  streak        UserStreak?
+  achievements  Achievement[]
+  subscription  Subscription?
+  refreshTokens RefreshToken[]
+}
+
+model RefreshToken {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+model Course {
+  id          String         @id @default(cuid())
+  slug        String         @unique
+  title       String
+  description String
+  language    String
+  iconColor   String
+  category    CourseCategory
+  difficulty  Difficulty
+  isPremium   Boolean        @default(false)
+  order       Int            @default(0)
+  createdAt   DateTime       @default(now())
+
+  lessons Lesson[]
+}
+
+model Lesson {
+  id          String   @id @default(cuid())
+  courseId    String
+  course      Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  order       Int
+  title       String
+  theory      String   @db.Text
+  starterCode String   @db.Text
+  isPremium   Boolean  @default(false)
+  xpReward    Int      @default(10)
+  createdAt   DateTime @default(now())
+
+  testCases TestCase[]
+  progress  UserProgress[]
+
+  @@unique([courseId, order])
+}
+
+model TestCase {
+  id             String @id @default(cuid())
+  lessonId       String
+  lesson         Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  description    String
+  expectedOutput String
+  order          Int    @default(0)
+}
+
+model UserProgress {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lessonId    String
+  lesson      Lesson    @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  completed   Boolean   @default(false)
+  xpEarned    Int       @default(0)
+  completedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@unique([userId, lessonId])
+}
+
+model UserStreak {
+  id               String    @id @default(cuid())
+  userId           String    @unique
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  currentStreak    Int       @default(0)
+  longestStreak    Int       @default(0)
+  lastActivityDate DateTime?
+  updatedAt        DateTime  @updatedAt
+}
+
+model Achievement {
+  id         String          @id @default(cuid())
+  userId     String
+  user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type       AchievementType
+  unlockedAt DateTime        @default(now())
+
+  @@unique([userId, type])
+}
+
+model Subscription {
+  id        String    @id @default(cuid())
+  userId    String    @unique
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  stripeId  String?   @unique
+  status    String    @default("inactive")
+  expiresAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
