@@ -1,0 +1,333 @@
+import type { LessonContent } from './types'
+
+const C = 'CONTAINS' as const
+
+// Three intro lessons for each non-flagship course, keyed by course slug.
+// All graded by CONTAINS so they need no execution runtime.
+export const intro: Record<string, LessonContent[]> = {
+  react: [
+    {
+      title: 'Компонент',
+      theory: `## Компоненты\n\nReact-компонент — функция, возвращающая JSX.\n\n\`\`\`jsx\nfunction Hello() {\n  return <div>Привет</div>\n}\n\`\`\`\n\n**Задание:** верни из компонента \`<div>\`.`,
+      starterCode: `function Hello() {\n  // верни <div>...</div>\n}\n`,
+      xpReward: 15,
+      tests: [{ description: 'Возвращает <div>', expectedOutput: '<div', checkType: C }],
+    },
+    {
+      title: 'Состояние: useState',
+      theory: `## useState\n\n\`\`\`jsx\nconst [count, setCount] = useState(0)\n\`\`\`\n\n**Задание:** объяви состояние через \`useState\`.`,
+      starterCode: `function Counter() {\n  // const [n, setN] = useState(0)\n  return <button>{0}</button>\n}\n`,
+      xpReward: 20,
+      tests: [{ description: 'Используется useState', expectedOutput: 'useState(', checkType: C }],
+    },
+    {
+      title: 'Пропсы',
+      theory: `## props\n\nДанные передаются в компонент через пропсы.\n\n\`\`\`jsx\nfunction Hi({ name }) {\n  return <p>Привет, {name}</p>\n}\n\`\`\`\n\n**Задание:** используй \`props\` (или деструктуризацию) и выведи \`{name}\`.`,
+      starterCode: `function Hi(props) {\n  return <p>{/* выведи props.name */}</p>\n}\n`,
+      xpReward: 20,
+      tests: [{ description: 'Используется name', expectedOutput: 'name', checkType: C }],
+    },
+  ],
+  nextjs: [
+    {
+      title: 'Страница',
+      theory: `## Маршрут-страница\n\nФайл в \`app/\` экспортирует компонент страницы по умолчанию.\n\n\`\`\`jsx\nexport default function Page() {\n  return <h1>Главная</h1>\n}\n\`\`\`\n\n**Задание:** сделай \`export default\` функции страницы.`,
+      starterCode: `// export default function Page() { ... }\n`,
+      xpReward: 15,
+      tests: [{ description: 'Есть export default', expectedOutput: 'export default', checkType: C }],
+    },
+    {
+      title: 'Навигация: Link',
+      theory: `## next/link\n\n\`\`\`jsx\n<Link href="/about">О нас</Link>\n\`\`\`\n\n**Задание:** добавь компонент \`<Link>\`.`,
+      starterCode: `// Добавь <Link href="/about">...\n`,
+      xpReward: 20,
+      tests: [{ description: 'Есть <Link>', expectedOutput: '<Link', checkType: C }],
+    },
+    {
+      title: 'Клиентский компонент',
+      theory: `## 'use client'\n\nДиректива в начале файла включает клиентский рендеринг (нужно для хуков и событий).\n\n**Задание:** добавь директиву \`'use client'\`.`,
+      starterCode: `// добавь директиву в первой строке\n`,
+      xpReward: 20,
+      tests: [{ description: "Есть 'use client'", expectedOutput: "'use client'", checkType: C }],
+    },
+  ],
+  angular: [
+    {
+      title: 'Декоратор @Component',
+      theory: `## Компоненты Angular\n\n\`\`\`ts\n@Component({ selector: 'app-root', template: '<h1>Hi</h1>' })\nexport class AppComponent {}\n\`\`\`\n\n**Задание:** добавь декоратор \`@Component\`.`,
+      starterCode: `// @Component({ ... })\nexport class AppComponent {}\n`,
+      xpReward: 15,
+      tests: [{ description: 'Есть @Component', expectedOutput: '@Component', checkType: C }],
+    },
+    {
+      title: 'Входные данные: @Input',
+      theory: `## @Input\n\nПередаёт данные от родителя к дочернему компоненту.\n\n\`\`\`ts\n@Input() title: string\n\`\`\`\n\n**Задание:** объяви свойство с \`@Input\`.`,
+      starterCode: `export class CardComponent {\n  // @Input() title: string\n}\n`,
+      xpReward: 20,
+      tests: [{ description: 'Есть @Input', expectedOutput: '@Input', checkType: C }],
+    },
+    {
+      title: 'Директива *ngFor',
+      theory: `## Списки в шаблоне\n\n\`\`\`html\n<li *ngFor="let item of items">{{ item }}</li>\n\`\`\`\n\n**Задание:** используй \`*ngFor\`.`,
+      starterCode: `<!-- <li *ngFor="let x of items">{{x}}</li> -->\n`,
+      xpReward: 20,
+      tests: [{ description: 'Есть *ngFor', expectedOutput: '*ngFor', checkType: C }],
+    },
+  ],
+  sass: [
+    {
+      title: 'Переменные',
+      theory: `## Переменные SCSS\n\n\`\`\`scss\n$primary: #ff6b35;\n.btn { color: $primary; }\n\`\`\`\n\n**Задание:** объяви переменную через \`$\`.`,
+      starterCode: `// объяви $primary и используй\n`,
+      xpReward: 15,
+      tests: [{ description: 'Есть переменная $', expectedOutput: '$', checkType: C }],
+    },
+    {
+      title: 'Вложенность',
+      theory: `## Вложенные правила\n\n\`&\` ссылается на родительский селектор.\n\n\`\`\`scss\n.btn {\n  &:hover { opacity: .8; }\n}\n\`\`\`\n\n**Задание:** используй \`&\` для \`:hover\`.`,
+      starterCode: `.btn {\n  /* &:hover { ... } */\n}\n`,
+      xpReward: 20,
+      tests: [{ description: 'Есть &:hover', expectedOutput: '&:hover', checkType: C }],
+    },
+    {
+      title: 'Миксины',
+      theory: `## @mixin\n\n\`\`\`scss\n@mixin flex-center {\n  display: flex;\n  justify-content: center;\n}\n\`\`\`\n\n**Задание:** объяви \`@mixin\`.`,
+      starterCode: `// @mixin flex-center { ... }\n`,
+      xpReward: 20,
+      tests: [{ description: 'Есть @mixin', expectedOutput: '@mixin', checkType: C }],
+    },
+  ],
+  rxjs: [
+    {
+      title: 'Observable',
+      theory: `## Потоки\n\n\`\`\`ts\nconst stream$ = new Observable(sub => sub.next(1))\n\`\`\`\n\n**Задание:** создай \`Observable\`.`,
+      starterCode: `// const stream$ = new Observable(...)\n`,
+      xpReward: 15,
+      tests: [{ description: 'Есть Observable', expectedOutput: 'Observable', checkType: C }],
+    },
+    {
+      title: 'Оператор pipe',
+      theory: `## pipe\n\nСвязывает операторы преобразования потока.\n\n\`\`\`ts\nsource$.pipe(map(x => x * 2))\n\`\`\`\n\n**Задание:** используй \`.pipe(\`.`,
+      starterCode: `// source$.pipe( ... )\n`,
+      xpReward: 20,
+      tests: [{ description: 'Есть pipe(', expectedOutput: 'pipe(', checkType: C }],
+    },
+    {
+      title: 'Оператор map',
+      theory: `## map\n\nПреобразует каждое значение потока.\n\n\`\`\`ts\npipe(map(x => x + 1))\n\`\`\`\n\n**Задание:** примени \`map(\` внутри pipe.`,
+      starterCode: `// source$.pipe(map(x => ...))\n`,
+      xpReward: 20,
+      tests: [{ description: 'Есть map(', expectedOutput: 'map(', checkType: C }],
+    },
+  ],
+  nodejs: [
+    {
+      title: 'Подключение модуля',
+      theory: `## require / import\n\n\`\`\`js\nconst fs = require('fs')\n\`\`\`\n\n**Задание:** подключи модуль через \`require(\`.`,
+      starterCode: `// const x = require('...')\n`,
+      xpReward: 15,
+      tests: [{ description: 'Есть require(', expectedOutput: 'require(', checkType: C }],
+    },
+    {
+      title: 'Экспорт',
+      theory: `## module.exports\n\n\`\`\`js\nmodule.exports = { add }\n\`\`\`\n\n**Задание:** экспортируй через \`module.exports\`.`,
+      starterCode: `function add(a, b) { return a + b }\n// module.exports = ...\n`,
+      xpReward: 20,
+      tests: [{ description: 'Есть module.exports', expectedOutput: 'module.exports', checkType: C }],
+    },
+    {
+      title: 'HTTP-сервер',
+      theory: `## http\n\n\`\`\`js\nconst http = require('http')\nhttp.createServer((req, res) => res.end('ok'))\n\`\`\`\n\n**Задание:** создай сервер через \`createServer\`.`,
+      starterCode: `const http = require('http')\n// http.createServer(...)\n`,
+      xpReward: 20,
+      tests: [{ description: 'Есть createServer', expectedOutput: 'createServer', checkType: C }],
+    },
+  ],
+  java: [
+    {
+      title: 'Класс и main',
+      theory: `## Точка входа\n\n\`\`\`java\npublic class Main {\n  public static void main(String[] args) {}\n}\n\`\`\`\n\n**Задание:** объяви метод \`main\`.`,
+      starterCode: `public class Main {\n  // public static void main(String[] args) { }\n}\n`,
+      xpReward: 15,
+      tests: [{ description: 'Есть main', expectedOutput: 'public static void main', checkType: C }],
+    },
+    {
+      title: 'Вывод в консоль',
+      theory: `## System.out.println\n\n\`\`\`java\nSystem.out.println("Hi");\n\`\`\`\n\n**Задание:** выведи текст через \`System.out.println\`.`,
+      starterCode: `public class Main {\n  public static void main(String[] a) {\n    // выведи текст\n  }\n}\n`,
+      xpReward: 20,
+      tests: [{ description: 'Есть System.out.println', expectedOutput: 'System.out.println', checkType: C }],
+    },
+    {
+      title: 'Переменные',
+      theory: `## Типы\n\n\`\`\`java\nint age = 25;\nString name = "Ann";\n\`\`\`\n\n**Задание:** объяви переменную типа \`int\`.`,
+      starterCode: `// int x = 5;\n`,
+      xpReward: 20,
+      tests: [{ description: 'Есть int', expectedOutput: 'int ', checkType: C }],
+    },
+  ],
+  cpp: [
+    {
+      title: 'Подключение и main',
+      theory: `## Структура программы\n\n\`\`\`cpp\n#include <iostream>\nint main() { return 0; }\n\`\`\`\n\n**Задание:** подключи \`<iostream>\` и объяви \`int main\`.`,
+      starterCode: `// #include <iostream>\n// int main() { }\n`,
+      xpReward: 15,
+      tests: [
+        { description: 'Есть #include', expectedOutput: '#include', checkType: C },
+        { description: 'Есть int main', expectedOutput: 'int main', checkType: C },
+      ],
+    },
+    {
+      title: 'Вывод: cout',
+      theory: `## std::cout\n\n\`\`\`cpp\nstd::cout << "Hi";\n\`\`\`\n\n**Задание:** выведи текст через \`std::cout\`.`,
+      starterCode: `#include <iostream>\nint main() {\n  // std::cout << ...\n}\n`,
+      xpReward: 20,
+      tests: [{ description: 'Есть std::cout', expectedOutput: 'std::cout', checkType: C }],
+    },
+    {
+      title: 'Переменные',
+      theory: `## Типы\n\n\`\`\`cpp\nint age = 25;\ndouble pi = 3.14;\n\`\`\`\n\n**Задание:** объяви переменную \`int\`.`,
+      starterCode: `int main() {\n  // int x = 5;\n}\n`,
+      xpReward: 20,
+      tests: [{ description: 'Есть int', expectedOutput: 'int ', checkType: C }],
+    },
+  ],
+  mongodb: [
+    {
+      title: 'Вставка документа',
+      theory: `## insertOne\n\n\`\`\`js\ndb.users.insertOne({ name: 'Ann' })\n\`\`\`\n\n**Задание:** вставь документ через \`insertOne\`.`,
+      starterCode: `// db.users.insertOne({ ... })\n`,
+      xpReward: 15,
+      tests: [{ description: 'Есть insertOne', expectedOutput: 'insertOne', checkType: C }],
+    },
+    {
+      title: 'Поиск',
+      theory: `## find\n\n\`\`\`js\ndb.users.find({ age: { $gt: 18 } })\n\`\`\`\n\n**Задание:** найди документы через \`find\`.`,
+      starterCode: `// db.users.find({ ... })\n`,
+      xpReward: 20,
+      tests: [{ description: 'Есть find(', expectedOutput: 'find(', checkType: C }],
+    },
+    {
+      title: 'Обновление',
+      theory: `## updateOne\n\n\`\`\`js\ndb.users.updateOne({ name: 'Ann' }, { $set: { age: 30 } })\n\`\`\`\n\n**Задание:** обнови документ через \`updateOne\`.`,
+      starterCode: `// db.users.updateOne({ ... }, { $set: { ... } })\n`,
+      xpReward: 20,
+      tests: [{ description: 'Есть updateOne', expectedOutput: 'updateOne', checkType: C }],
+    },
+  ],
+  git: [
+    {
+      title: 'Инициализация',
+      theory: `## git init\n\nСоздаёт репозиторий в текущей папке.\n\n**Задание:** напиши команду \`git init\`.`,
+      starterCode: `# напиши команду инициализации\n`,
+      xpReward: 15,
+      tests: [{ description: 'Есть git init', expectedOutput: 'git init', checkType: C }],
+    },
+    {
+      title: 'Коммит',
+      theory: `## git commit\n\n\`\`\`bash\ngit add .\ngit commit -m "first commit"\n\`\`\`\n\n**Задание:** напиши команду \`git commit\`.`,
+      starterCode: `git add .\n# напиши команду коммита\n`,
+      xpReward: 20,
+      tests: [{ description: 'Есть git commit', expectedOutput: 'git commit', checkType: C }],
+    },
+    {
+      title: 'Отправка',
+      theory: `## git push\n\nОтправляет коммиты в удалённый репозиторий.\n\n**Задание:** напиши команду \`git push\`.`,
+      starterCode: `# напиши команду отправки\n`,
+      xpReward: 20,
+      tests: [{ description: 'Есть git push', expectedOutput: 'git push', checkType: C }],
+    },
+  ],
+  docker: [
+    {
+      title: 'Базовый образ',
+      theory: `## FROM\n\nDockerfile начинается с базового образа.\n\n\`\`\`dockerfile\nFROM node:20\n\`\`\`\n\n**Задание:** укажи базовый образ через \`FROM\`.`,
+      starterCode: `# укажи FROM\n`,
+      xpReward: 15,
+      tests: [{ description: 'Есть FROM', expectedOutput: 'FROM', checkType: C }],
+    },
+    {
+      title: 'Сборка образа',
+      theory: `## docker build\n\n\`\`\`bash\ndocker build -t myapp .\n\`\`\`\n\n**Задание:** напиши команду \`docker build\`.`,
+      starterCode: `# напиши команду сборки\n`,
+      xpReward: 20,
+      tests: [{ description: 'Есть docker build', expectedOutput: 'docker build', checkType: C }],
+    },
+    {
+      title: 'Запуск контейнера',
+      theory: `## docker run\n\n\`\`\`bash\ndocker run -p 3000:3000 myapp\n\`\`\`\n\n**Задание:** напиши команду \`docker run\`.`,
+      starterCode: `# напиши команду запуска\n`,
+      xpReward: 20,
+      tests: [{ description: 'Есть docker run', expectedOutput: 'docker run', checkType: C }],
+    },
+  ],
+  jira: [
+    {
+      title: 'Пользовательская история',
+      theory: `## User Story\n\nФормат: «Как <роль>, я хочу <цель>, чтобы <выгода>».\n\n**Задание:** начни историю со слов \`Как пользователь\`.`,
+      starterCode: `# напиши пользовательскую историю\n`,
+      xpReward: 15,
+      tests: [{ description: 'Начинается с роли', expectedOutput: 'Как пользователь', checkType: C }],
+    },
+    {
+      title: 'Оценка задач',
+      theory: `## Story Points\n\nКоманда оценивает задачи в «стори-поинтах» по сложности.\n\n**Задание:** упомяни \`story points\`.`,
+      starterCode: `# опиши оценку задачи\n`,
+      xpReward: 20,
+      tests: [{ description: 'Упомянуты story points', expectedOutput: 'story points', checkType: C }],
+    },
+    {
+      title: 'Спринт',
+      theory: `## Sprint\n\nСпринт — фиксированный отрезок времени (1–2 недели) для выполнения задач.\n\n**Задание:** упомяни \`sprint\`.`,
+      starterCode: `# опиши спринт\n`,
+      xpReward: 20,
+      tests: [{ description: 'Упомянут sprint', expectedOutput: 'sprint', checkType: C }],
+    },
+  ],
+  'rest-api': [
+    {
+      title: 'Получение данных',
+      theory: `## GET\n\n\`\`\`\nGET /api/users\n\`\`\`\n\n**Задание:** опиши запрос методом \`GET\`.`,
+      starterCode: `// GET /api/...\n`,
+      xpReward: 15,
+      tests: [{ description: 'Есть GET', expectedOutput: 'GET', checkType: C }],
+    },
+    {
+      title: 'Создание ресурса',
+      theory: `## POST\n\n\`\`\`\nPOST /api/users\n{ "name": "Ann" }\n\`\`\`\n\n**Задание:** опиши запрос методом \`POST\`.`,
+      starterCode: `// POST /api/...\n`,
+      xpReward: 20,
+      tests: [{ description: 'Есть POST', expectedOutput: 'POST', checkType: C }],
+    },
+    {
+      title: 'Коды ответа',
+      theory: `## Status codes\n\n\`200\` OK, \`201\` Created, \`404\` Not Found.\n\n**Задание:** упомяни код \`200\`.`,
+      starterCode: `// какой статус у успешного ответа?\n`,
+      xpReward: 20,
+      tests: [{ description: 'Есть 200', expectedOutput: '200', checkType: C }],
+    },
+  ],
+  graphql: [
+    {
+      title: 'Запрос query',
+      theory: `## query\n\n\`\`\`graphql\nquery {\n  users { id name }\n}\n\`\`\`\n\n**Задание:** опиши \`query\`.`,
+      starterCode: `# query { ... }\n`,
+      xpReward: 15,
+      tests: [{ description: 'Есть query', expectedOutput: 'query', checkType: C }],
+    },
+    {
+      title: 'Тип',
+      theory: `## type\n\n\`\`\`graphql\ntype User {\n  id: ID!\n  name: String!\n}\n\`\`\`\n\n**Задание:** объяви \`type\`.`,
+      starterCode: `# type User { ... }\n`,
+      xpReward: 20,
+      tests: [{ description: 'Есть type', expectedOutput: 'type', checkType: C }],
+    },
+    {
+      title: 'Мутация',
+      theory: `## mutation\n\n\`\`\`graphql\nmutation {\n  addUser(name: "Ann") { id }\n}\n\`\`\`\n\n**Задание:** опиши \`mutation\`.`,
+      starterCode: `# mutation { ... }\n`,
+      xpReward: 20,
+      tests: [{ description: 'Есть mutation', expectedOutput: 'mutation', checkType: C }],
+    },
+  ],
+}

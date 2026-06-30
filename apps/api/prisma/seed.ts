@@ -1,5 +1,13 @@
 // apps/api/prisma/seed.ts
 import { PrismaClient } from '@prisma/client'
+import type { LessonContent } from './content/types'
+import { html } from './content/html'
+import { css } from './content/css'
+import { javascript } from './content/javascript'
+import { typescript } from './content/typescript'
+import { python } from './content/python'
+import { sql } from './content/sql'
+import { intro } from './content/intro'
 
 const prisma = new PrismaClient()
 
@@ -26,44 +34,75 @@ const courses = [
   { slug: 'graphql',    title: 'GraphQL',    language: 'javascript', iconColor: '#E10098', category: 'API' as const,      difficulty: 'INTERMEDIATE' as const,  isPremium: true,  order: 20, description: 'Язык запросов для API.' },
 ]
 
+// Deep, authored courses. Everything else gets 3 intro lessons.
+const flagship: Record<string, LessonContent[]> = { html, css, javascript, typescript, python, sql }
+
+function lessonsFor(slug: string): LessonContent[] {
+  return flagship[slug] ?? intro[slug] ?? []
+}
+
 async function main() {
-  console.log('Seeding courses...')
+  console.log('Seeding courses + lessons...')
 
   for (const courseData of courses) {
     const course = await prisma.course.upsert({
       where: { slug: courseData.slug },
-      update: {},
+      update: { ...courseData },
       create: courseData,
     })
 
-    // Create 3 sample lessons per course (first 3 always free)
-    for (let i = 1; i <= 3; i++) {
-      await prisma.lesson.upsert({
-        where: { courseId_order: { courseId: course.id, order: i } },
-        update: {},
+    const lessons = lessonsFor(courseData.slug)
+
+    for (let i = 0; i < lessons.length; i++) {
+      const lc = lessons[i]
+      const order = i + 1
+
+      const lesson = await prisma.lesson.upsert({
+        where: { courseId_order: { courseId: course.id, order } },
+        update: {
+          title: lc.title,
+          theory: lc.theory,
+          starterCode: lc.starterCode,
+          xpReward: lc.xpReward,
+        },
         create: {
           courseId: course.id,
-          order: i,
-          title: `Урок ${i}: ${i === 1 ? 'Введение' : i === 2 ? 'Основы' : 'Практика'}`,
-          theory: `## Урок ${i}\n\nТеоретический материал для урока ${i} курса ${course.title}.`,
-          starterCode: `// Напишите ваш код здесь\n`,
+          order,
+          title: lc.title,
+          theory: lc.theory,
+          starterCode: lc.starterCode,
+          xpReward: lc.xpReward,
           isPremium: false,
-          xpReward: 10,
-          testCases: {
-            create: [
-              { description: 'Базовый тест', expectedOutput: 'ok', order: 1 }
-            ]
-          }
         },
+      })
+
+      // Replace test cases with the authored ones.
+      await prisma.testCase.deleteMany({ where: { lessonId: lesson.id } })
+      await prisma.testCase.createMany({
+        data: lc.tests.map((t, idx) => ({
+          lessonId: lesson.id,
+          description: t.description,
+          expectedOutput: t.expectedOutput,
+          checkType: t.checkType ?? 'STDOUT',
+          order: idx + 1,
+        })),
       })
     }
 
-    console.log(`  ✓ ${course.title}`)
+    // Drop any leftover placeholder lessons beyond the authored set.
+    await prisma.lesson.deleteMany({
+      where: { courseId: course.id, order: { gt: lessons.length } },
+    })
+
+    console.log(`  ✓ ${course.title} — ${lessons.length} уроков`)
   }
 
   console.log('Seed complete.')
 }
 
 main()
-  .catch(console.error)
+  .catch((err) => {
+    console.error(err)
+    process.exit(1)
+  })
   .finally(() => prisma.$disconnect())

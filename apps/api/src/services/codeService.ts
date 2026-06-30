@@ -6,6 +6,11 @@ function normalize(s: string): string {
   return s.replace(/\r\n/g, '\n').trim()
 }
 
+// CONTAINS checks ignore whitespace and case so markup/CSS spacing doesn't matter.
+function stripWs(s: string): string {
+  return s.replace(/\s+/g, '').toLowerCase()
+}
+
 export const codeService = {
   /**
    * Server-side grading: run the submitted code once on Piston, then evaluate
@@ -41,7 +46,7 @@ export const codeService = {
       let actualOutput: string | null
 
       if (tc.checkType === 'CONTAINS') {
-        passed = normalize(code).includes(normalize(tc.expectedOutput))
+        passed = stripWs(code).includes(stripWs(tc.expectedOutput))
         actualOutput = passed ? null : 'паттерн не найден в коде'
       } else {
         passed = !stderr && normalize(stdout) === normalize(tc.expectedOutput)

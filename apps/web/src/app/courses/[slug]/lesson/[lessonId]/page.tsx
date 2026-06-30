@@ -67,10 +67,13 @@ export default function LessonPage() {
       }
 
       const out = stdout.trim()
-      const src = code.replace(/\r\n/g, '\n').trim()
+      // CONTAINS is whitespace- and case-insensitive so "display: flex" and
+      // "display:flex" (or "<A HREF") both match what the lesson expects.
+      const stripWs = (s: string) => s.replace(/\s+/g, '').toLowerCase()
+      const normalizedSrc = stripWs(code)
       const results = lesson.testCases.map((tc) => {
         if (tc.checkType === 'CONTAINS') {
-          const passed = src.includes(tc.expectedOutput.replace(/\r\n/g, '\n').trim())
+          const passed = normalizedSrc.includes(stripWs(tc.expectedOutput))
           return {
             testCaseId: tc.id,
             description: tc.description,
