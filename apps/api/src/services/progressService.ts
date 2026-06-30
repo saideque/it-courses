@@ -11,9 +11,11 @@ export const progressService = {
     return { progress, totalXp, completedLessons }
   },
 
-  async markLessonComplete(userId: string, lessonId: string): Promise<{ xpEarned: number; alreadyCompleted: boolean }> {
+  async markLessonComplete(userId: string, lessonId: string, userRole: string): Promise<{ xpEarned: number; alreadyCompleted: boolean }> {
     const lesson = await prisma.lesson.findUnique({ where: { id: lessonId } })
     if (!lesson) throw new Error('LESSON_NOT_FOUND')
+    // Don't let FREE users earn XP on gated lessons they can't access.
+    if (lesson.isPremium && userRole === 'FREE') throw new Error('PREMIUM_REQUIRED')
 
     const existing = await prisma.userProgress.findUnique({
       where: { userId_lessonId: { userId, lessonId } },

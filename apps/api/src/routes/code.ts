@@ -43,7 +43,7 @@ export async function codeRoutes(app: FastifyInstance) {
       const result = await codeService.submit(lessonId, code, language)
 
       if (result.passed) {
-        await progressService.markLessonComplete(req.user.userId, lessonId)
+        await progressService.markLessonComplete(req.user.userId, lessonId, req.user.role)
         await gamificationService.updateStreak(req.user.userId)
         await gamificationService.checkAndUnlock(req.user.userId)
       }
@@ -51,6 +51,7 @@ export async function codeRoutes(app: FastifyInstance) {
       return reply.send({ data: result })
     } catch (err: any) {
       if (err.message === 'LESSON_NOT_FOUND') return reply.status(404).send({ error: 'Lesson not found', statusCode: 404 })
+      if (err.message === 'PREMIUM_REQUIRED') return reply.status(403).send({ error: 'Premium required', statusCode: 403 })
       throw err
     }
   })
