@@ -37,10 +37,17 @@ enum AchievementType {
   XP_1000
 }
 
+enum CheckType {
+  STDOUT
+  CONTAINS
+}
+
 model User {
   id           String    @id @default(cuid())
   email        String    @unique
   passwordHash String
+  name         String?
+  avatarUrl    String?
   role         Role      @default(FREE)
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
@@ -50,6 +57,16 @@ model User {
   achievements  Achievement[]
   subscription  Subscription?
   refreshTokens RefreshToken[]
+  resetTokens   PasswordResetToken[]
+}
+
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
 }
 
 model RefreshToken {
@@ -96,12 +113,13 @@ model Lesson {
 }
 
 model TestCase {
-  id             String @id @default(cuid())
+  id             String    @id @default(cuid())
   lessonId       String
-  lesson         Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  lesson         Lesson    @relation(fields: [lessonId], references: [id], onDelete: Cascade)
   description    String
   expectedOutput String
-  order          Int    @default(0)
+  checkType      CheckType @default(STDOUT)
+  order          Int       @default(0)
 }
 
 model UserProgress {

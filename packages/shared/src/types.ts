@@ -3,6 +3,8 @@
 export interface User {
   id: string
   email: string
+  name: string | null
+  avatarUrl: string | null
   role: 'FREE' | 'PREMIUM' | 'ADMIN'
   createdAt: string
 }
@@ -42,10 +44,13 @@ export interface Lesson {
   xpReward: number
 }
 
+export type CheckType = 'STDOUT' | 'CONTAINS'
+
 export interface TestCase {
   id: string
   description: string
   expectedOutput: string
+  checkType: CheckType
 }
 
 // ─── Progress ────────────────────────────────────────────────────────────────
@@ -86,6 +91,13 @@ export interface TestResult {
   description: string
   passed: boolean
   actualOutput: string | null
+}
+
+// Raw output of running code on the server (Piston) for non-browser languages.
+export interface CodeRunResult {
+  stdout: string
+  stderr: string
+  code: number
 }
 
 // ─── API responses ───────────────────────────────────────────────────────────
