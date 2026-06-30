@@ -1,35 +1,17 @@
-import axios from 'axios'
 import { prisma } from '../lib/prisma'
+import { pistonService } from './pistonService'
 import type { CodeResult, TestResult } from '@it-courses/shared'
 
-// Judge0 language IDs
-const LANGUAGE_IDS: Record<string, number> = {
-  javascript: 63,   // Node.js 12
-  typescript: 74,   // TypeScript
-  python: 71,       // Python 3
-  java: 62,         // Java OpenJDK 13
-  cpp: 54,          // C++ GCC 9.2
-  sql: 82,          // SQLite 3
-  bash: 46,         // Bash
-}
-
-async function judge0Submit(sourceCode: string, languageId: number, stdin: string): Promise<string | null> {
-  const { data } = await axios.post(
-    `${process.env.JUDGE0_API_URL}/submissions?base64_encoded=false&wait=true`,
-    { source_code: sourceCode, language_id: languageId, stdin },
-    {
-      headers: {
-        'X-RapidAPI-Key': process.env.JUDGE0_API_KEY ?? '',
-        'X-RapidAPI-Host': 'judge0-ce.p.rapidapi.com',
-        'Content-Type': 'application/json',
-      },
-      timeout: 10000,
-    }
-  )
-  return data.stdout?.trim() ?? null
+function normalize(s: string): string {
+  return s.replace(/\r\n/g, '\n').trim()
 }
 
 export const codeService = {
+  /**
+   * Server-side grading: run the submitted code once on Piston, then evaluate
+   * each test case by its checkType (STDOUT compares output, CONTAINS checks
+   * the source for a required pattern).
+   */
   async submit(lessonId: string, code: string, language: string): Promise<CodeResult> {
     const lesson = await prisma.lesson.findUnique({
       where: { id: lessonId },
@@ -37,23 +19,45 @@ export const codeService = {
     })
     if (!lesson) throw new Error('LESSON_NOT_FOUND')
 
-    const languageId = LANGUAGE_IDS[language] ?? 63
+    const needsRun = lesson.testCases.some((tc) => tc.checkType === 'STDOUT')
+
+    let stdout = ''
+    let stderr = ''
+    if (needsRun) {
+      try {
+        const run = await pistonService.execute({ code, language })
+        stdout = run.stdout
+        stderr = run.stderr
+      } catch (err) {
+        stderr = err instanceof Error ? err.message : 'Execution failed'
+      }
+    }
+
     const results: TestResult[] = []
     let allPassed = true
 
     for (const tc of lesson.testCases) {
-      let actualOutput: string | null = null
-      try {
-        actualOutput = await judge0Submit(code, languageId, '')
-      } catch {
-        actualOutput = null
+      let passed: boolean
+      let actualOutput: string | null
+
+      if (tc.checkType === 'CONTAINS') {
+        passed = normalize(code).includes(normalize(tc.expectedOutput))
+        actualOutput = passed ? null : 'паттерн не найден в коде'
+      } else {
+        passed = !stderr && normalize(stdout) === normalize(tc.expectedOutput)
+        actualOutput = stderr || stdout
       }
 
-      const passed = actualOutput?.trim() === tc.expectedOutput.trim()
       if (!passed) allPassed = false
       results.push({ testCaseId: tc.id, description: tc.description, passed, actualOutput })
     }
 
-    return { passed: allPassed, results, stdout: null, stderr: null, compileOutput: null }
+    return {
+      passed: allPassed,
+      results,
+      stdout: stdout || null,
+      stderr: stderr || null,
+      compileOutput: null,
+    }
   },
 }

@@ -1,0 +1,19 @@
+# Self-hosted Piston code execution engine.
+# Runs Python/Java/C++/SQL/etc. for non-browser lessons.
+# Start:   docker compose up -d
+# Install: node scripts/piston-install.mjs   (downloads language runtimes)
+services:
+  piston:
+    image: ghcr.io/engineer-man/piston:latest
+    container_name: codehive-piston
+    restart: unless-stopped
+    privileged: true
+    ports:
+      - "2000:2000"
+    volumes:
+      - piston_packages:/piston/packages
+    tmpfs:
+      - /tmp:exec
+
+volumes:
+  piston_packages:

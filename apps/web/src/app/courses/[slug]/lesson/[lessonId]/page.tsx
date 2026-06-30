@@ -41,36 +41,56 @@ export default function LessonPage() {
     setIsRunning(true)
     setResult(null)
     try {
-      // Languages we can't execute in the browser yet (Python, Java, C++, ...).
-      if (!isRunnableLanguage(courseLanguage)) {
-        setResult({
-          passed: false,
-          results: lesson.testCases.map((tc) => ({
-            testCaseId: tc.id,
-            description: tc.description,
-            passed: false,
-            actualOutput: null,
-          })),
-          stdout: null,
-          stderr: `Запуск в браузере пока доступен только для JavaScript и TypeScript. Для «${courseLanguage}» выполнение добавим позже.`,
-          compileOutput: null,
-        })
-        return
+      // STDOUT tests need the code's output; CONTAINS tests (HTML/CSS) only
+      // inspect the source, so we run only when at least one test needs it.
+      const needsRun = lesson.testCases.some((tc) => tc.checkType === 'STDOUT')
+
+      let stdout = ''
+      let stderr: string | null = null
+
+      if (needsRun) {
+        if (isRunnableLanguage(courseLanguage)) {
+          // JS/TS run in the browser — instant, no server round-trip.
+          const run = await runCode(code, courseLanguage)
+          stdout = run.stdout
+          stderr = run.stderr
+        } else {
+          // Everything else runs server-side on Piston.
+          try {
+            const res = await api.code.run({ code, language: courseLanguage })
+            stdout = res.data.data.stdout
+            stderr = res.data.data.stderr || null
+          } catch (err: any) {
+            stderr = err?.response?.data?.error ?? 'Сервис запуска кода недоступен'
+          }
+        }
       }
 
-      // Run the code client-side and compare its output to each test case.
-      const run = await runCode(code, courseLanguage)
-      const actual = run.stdout.trim()
-      const results = lesson.testCases.map((tc) => ({
-        testCaseId: tc.id,
-        description: tc.description,
-        passed: !run.stderr && actual === tc.expectedOutput.trim(),
-        actualOutput: run.stderr ?? actual,
-      }))
-      const passed = results.length > 0 && results.every((r) => r.passed)
-      setResult({ passed, results, stdout: run.stdout, stderr: run.stderr, compileOutput: null })
+      const out = stdout.trim()
+      const src = code.replace(/\r\n/g, '\n').trim()
+      const results = lesson.testCases.map((tc) => {
+        if (tc.checkType === 'CONTAINS') {
+          const passed = src.includes(tc.expectedOutput.replace(/\r\n/g, '\n').trim())
+          return {
+            testCaseId: tc.id,
+            description: tc.description,
+            passed,
+            actualOutput: passed ? null : 'нужный фрагмент не найден в коде',
+          }
+        }
+        const passed = !stderr && out === tc.expectedOutput.trim()
+        return {
+          testCaseId: tc.id,
+          description: tc.description,
+          passed,
+          actualOutput: stderr ?? out,
+        }
+      })
 
-      // XP and streak are still awarded server-side so they can't be faked.
+      const passed = results.length > 0 && results.every((r) => r.passed)
+      setResult({ passed, results, stdout: stdout || null, stderr, compileOutput: null })
+
+      // XP and streak are awarded server-side.
       if (passed) {
         const progressRes = await api.progress.complete(lesson.id)
         const { xpEarned, unlockedAchievements } = progressRes.data.data

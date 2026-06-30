@@ -1,10 +1,38 @@
 import { FastifyInstance } from 'fastify'
 import { codeService } from '../services/codeService'
+import { pistonService } from '../services/pistonService'
 import { progressService } from '../services/progressService'
 import { gamificationService } from '../services/gamificationService'
 import { authenticate } from '../middleware/authenticate'
 
 export async function codeRoutes(app: FastifyInstance) {
+  // Raw execution for non-browser languages (Python/Java/C++/SQL/…).
+  // The lesson page grades the output client-side against test cases.
+  app.post('/run', { preHandler: authenticate }, async (req, reply) => {
+    const { code, language, stdin } = req.body as {
+      code?: string
+      language?: string
+      stdin?: string
+    }
+    if (!code || !language) {
+      return reply.status(400).send({ error: 'code and language required', statusCode: 400 })
+    }
+
+    try {
+      const result = await pistonService.execute({ code, language, stdin })
+      return reply.send({ data: result })
+    } catch (err: any) {
+      if (typeof err.message === 'string' && err.message.startsWith('PISTON_LANG_UNAVAILABLE')) {
+        return reply.status(400).send({
+          error: `Язык «${language}» не установлен в Piston`,
+          statusCode: 400,
+        })
+      }
+      app.log.error({ err }, 'Piston execute failed')
+      return reply.status(502).send({ error: 'Code execution service unavailable', statusCode: 502 })
+    }
+  })
+
   app.post('/submit', { preHandler: authenticate }, async (req, reply) => {
     const { lessonId, code, language } = req.body as { lessonId?: string; code?: string; language?: string }
     if (!lessonId || !code || !language) {

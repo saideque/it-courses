@@ -1,5 +1,5 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios'
-import type { Course, Lesson, UserStats, CodeSubmission, CodeResult, User } from '@it-courses/shared'
+import type { Course, Lesson, UserStats, CodeSubmission, CodeResult, CodeRunResult, User } from '@it-courses/shared'
 
 const baseURL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000'
 
@@ -115,5 +115,7 @@ export const api = {
   code: {
     submit: (payload: CodeSubmission) =>
       http.post<{ data: CodeResult }>('/code/submit', payload),
+    run: (payload: { code: string; language: string; stdin?: string }) =>
+      http.post<{ data: CodeRunResult }>('/code/run', payload),
   },
 }
