@@ -6,6 +6,7 @@ import { api } from '@/lib/api'
 import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/Badge'
+import { apiErrorMessage } from '@/lib/utils'
 
 export default function ProfilePage() {
   const router = useRouter()
@@ -40,8 +41,8 @@ export default function ProfilePage() {
       const res = await api.me.updateProfile({ name: name.trim() || null, avatarUrl: avatarUrl.trim() || null })
       setUser(res.data.data)
       setProfileMsg({ ok: true, text: 'Профиль сохранён' })
-    } catch (err: any) {
-      setProfileMsg({ ok: false, text: err?.response?.data?.error ?? 'Не удалось сохранить' })
+    } catch (err) {
+      setProfileMsg({ ok: false, text: apiErrorMessage(err, 'Не удалось сохранить') })
     } finally {
       setSavingProfile(false)
     }
@@ -56,8 +57,8 @@ export default function ProfilePage() {
       setPwMsg({ ok: true, text: 'Пароль изменён' })
       setCurrentPassword('')
       setNewPassword('')
-    } catch (err: any) {
-      setPwMsg({ ok: false, text: err?.response?.data?.error ?? 'Не удалось изменить пароль' })
+    } catch (err) {
+      setPwMsg({ ok: false, text: apiErrorMessage(err, 'Не удалось изменить пароль') })
     } finally {
       setSavingPw(false)
     }

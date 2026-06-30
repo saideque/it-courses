@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { api } from '@/lib/api'
+import { apiErrorMessage } from '@/lib/utils'
 import { Button } from '@/components/ui/Button'
 import { Terminal } from 'lucide-react'
 
@@ -14,10 +15,11 @@ export default function ResetPasswordPage() {
   const [done, setDone] = useState(false)
   const [loading, setLoading] = useState(false)
 
-  // Read the token from the URL on mount (avoids useSearchParams Suspense rule).
+  // Read the token from the URL after mount (SSR renders no token, then the
+  // client fills it in — avoids a hydration mismatch and the Suspense rule).
   useEffect(() => {
-    const t = new URLSearchParams(window.location.search).get('token') ?? ''
-    setToken(t)
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional post-mount client-only read
+    setToken(new URLSearchParams(window.location.search).get('token') ?? '')
   }, [])
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -28,8 +30,8 @@ export default function ResetPasswordPage() {
       await api.auth.reset(token, password)
       setDone(true)
       setTimeout(() => router.push('/auth/login'), 1800)
-    } catch (err: any) {
-      setError(err?.response?.data?.error ?? 'Не удалось сбросить пароль')
+    } catch (err) {
+      setError(apiErrorMessage(err, 'Не удалось сбросить пароль'))
     } finally {
       setLoading(false)
     }

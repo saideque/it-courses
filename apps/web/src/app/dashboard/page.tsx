@@ -34,6 +34,7 @@ export default function DashboardPage() {
     if (!isAuthenticated) { router.push('/auth/login'); return }
     api.me.stats().then(r => setStats(r.data.data as DashboardStats))
     if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('upgraded') === '1') {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- post-mount client-only read of the Stripe redirect flag
       setUpgraded(true)
     }
   }, [hasHydrated, isAuthenticated, router])

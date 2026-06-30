@@ -1,20 +1,17 @@
 'use client'
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
 import { useAuthStore } from '@/store/authStore'
 import { Button } from '@/components/ui/Button'
 import { useProgressStore } from '@/store/progressStore'
 import { Flame, Terminal } from 'lucide-react'
 
 export function Navbar() {
-  const { isAuthenticated, logout } = useAuthStore()
+  const { isAuthenticated, hasHydrated, logout } = useAuthStore()
   const { totalXp, currentStreak } = useProgressStore()
 
   // Persisted auth state rehydrates only on the client; gate auth-dependent UI
-  // until after mount so the first client render matches the server (logged out).
-  const [mounted, setMounted] = useState(false)
-  useEffect(() => setMounted(true), [])
-  const authed = mounted && isAuthenticated
+  // until hydration so the first client render matches the server (logged out).
+  const authed = hasHydrated && isAuthenticated
 
   return (
     <nav className="sticky top-0 z-50 border-b border-border bg-bg-page/90 backdrop-blur-sm">

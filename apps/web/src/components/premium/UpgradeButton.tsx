@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/Button'
 import { api } from '@/lib/api'
+import { apiErrorMessage } from '@/lib/utils'
 import { useAuthStore } from '@/store/authStore'
 
 export function UpgradeButton() {
@@ -22,8 +23,8 @@ export function UpgradeButton() {
     try {
       const res = await api.billing.checkout()
       window.location.href = res.data.data.url
-    } catch (err: any) {
-      setError(err?.response?.data?.error ?? 'Не удалось начать оплату. Попробуйте позже.')
+    } catch (err) {
+      setError(apiErrorMessage(err, 'Не удалось начать оплату. Попробуйте позже.'))
       setLoading(false)
     }
   }

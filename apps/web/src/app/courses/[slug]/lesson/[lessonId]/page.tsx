@@ -1,8 +1,9 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
-import type { Lesson, CodeResult, Course } from '@/types'
+import type { Lesson, CodeResult } from '@/types'
 import { api } from '@/lib/api'
+import { apiErrorMessage } from '@/lib/utils'
 import { TheoryPanel } from '@/components/lesson/TheoryPanel'
 import { CodeEditor } from '@/components/lesson/CodeEditor'
 import { ConsoleOutput } from '@/components/lesson/ConsoleOutput'
@@ -60,8 +61,8 @@ export default function LessonPage() {
             const res = await api.code.run({ code, language: courseLanguage })
             stdout = res.data.data.stdout
             stderr = res.data.data.stderr || null
-          } catch (err: any) {
-            stderr = err?.response?.data?.error ?? 'Сервис запуска кода недоступен'
+          } catch (err) {
+            stderr = apiErrorMessage(err, 'Сервис запуска кода недоступен')
           }
         }
       }
