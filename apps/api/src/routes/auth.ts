@@ -2,6 +2,10 @@ import { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { authService } from '../services/authService'
 import { authenticate } from '../middleware/authenticate'
+import { sendMail } from '../lib/mailer'
+
+const APP_URL = process.env.APP_URL ?? 'http://localhost:3000'
+const resetSchema = z.object({ token: z.string().min(1), newPassword: z.string().min(6).max(72) })
 
 const bodySchema = z.object({
   email: z.string().email(),
@@ -79,5 +83,35 @@ export async function authRoutes(app: FastifyInstance) {
     const { refreshToken } = req.body as { refreshToken?: string }
     if (refreshToken) await authService.revokeRefreshToken(refreshToken)
     return reply.send({ data: { ok: true } })
+  })
+
+  app.post('/forgot', authRateLimit, async (req, reply) => {
+    const { email } = req.body as { email?: string }
+    if (!email) return reply.status(400).send({ error: 'Email required', statusCode: 400 })
+
+    const token = await authService.createPasswordReset(email)
+    if (token) {
+      const url = `${APP_URL}/auth/reset-password?token=${token}`
+      await sendMail({
+        to: email,
+        subject: 'Сброс пароля — CodeHive',
+        html: `<p>Вы запросили сброс пароля. Ссылка действует 1 час:</p><p><a href="${url}">${url}</a></p><p>Если вы этого не делали — просто проигнорируйте письмо.</p>`,
+      }).catch((err) => app.log.error({ err }, 'reset email failed'))
+    }
+
+    // Always 200 so we don't reveal whether the email is registered.
+    return reply.send({ data: { ok: true } })
+  })
+
+  app.post('/reset', authRateLimit, async (req, reply) => {
+    const parsed = resetSchema.safeParse(req.body)
+    if (!parsed.success) return reply.status(400).send({ error: 'Пароль должен быть не короче 6 символов', statusCode: 400 })
+
+    try {
+      await authService.resetPassword(parsed.data.token, parsed.data.newPassword)
+      return reply.send({ data: { ok: true } })
+    } catch {
+      return reply.status(400).send({ error: 'Ссылка недействительна или истекла', statusCode: 400 })
+    }
   })
 }

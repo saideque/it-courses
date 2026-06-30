@@ -97,6 +97,10 @@ export const api = {
       http.post<{ data: { accessToken: string; refreshToken: string; user: User } }>('/auth/login', { email, password }),
     logout: (refreshToken: string) =>
       http.post('/auth/logout', { refreshToken }),
+    forgot: (email: string) =>
+      http.post<{ data: { ok: boolean } }>('/auth/forgot', { email }),
+    reset: (token: string, newPassword: string) =>
+      http.post<{ data: { ok: boolean } }>('/auth/reset', { token, newPassword }),
   },
   courses: {
     list: () => http.get<{ data: Course[] }>('/courses'),

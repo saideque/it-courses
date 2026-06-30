@@ -1,7 +1,9 @@
 import bcrypt from 'bcryptjs'
+import crypto from 'crypto'
 import { prisma } from '../lib/prisma'
 
 const SALT_ROUNDS = 12
+const RESET_EXPIRES_MS = 60 * 60 * 1000 // 1 hour
 
 export const authService = {
   async register(email: string, password: string) {
@@ -82,5 +84,30 @@ export const authService = {
 
   async revokeRefreshToken(token: string) {
     await prisma.refreshToken.deleteMany({ where: { token } })
+  },
+
+  /** Create a one-hour reset token for the email, or null if no such user. */
+  async createPasswordReset(email: string): Promise<string | null> {
+    const user = await prisma.user.findUnique({ where: { email } })
+    if (!user) return null
+
+    const token = crypto.randomBytes(32).toString('hex')
+    await prisma.passwordResetToken.create({
+      data: { token, userId: user.id, expiresAt: new Date(Date.now() + RESET_EXPIRES_MS) },
+    })
+    return token
+  },
+
+  /** Consume a reset token: set the new password, drop tokens + sessions. */
+  async resetPassword(token: string, newPassword: string): Promise<void> {
+    const record = await prisma.passwordResetToken.findUnique({ where: { token } })
+    if (!record || record.expiresAt < new Date()) throw new Error('INVALID_TOKEN')
+
+    const passwordHash = await bcrypt.hash(newPassword, SALT_ROUNDS)
+    await prisma.$transaction([
+      prisma.user.update({ where: { id: record.userId }, data: { passwordHash } }),
+      prisma.passwordResetToken.deleteMany({ where: { userId: record.userId } }),
+      prisma.refreshToken.deleteMany({ where: { userId: record.userId } }),
+    ])
   },
 }

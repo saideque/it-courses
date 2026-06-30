@@ -64,6 +64,9 @@ export default function LoginPage() {
             />
           </div>
           {error && <p className="text-sm text-red-400">{error}</p>}
+          <div className="text-right">
+            <Link href="/auth/forgot-password" className="text-xs text-text-muted hover:text-accent">Забыли пароль?</Link>
+          </div>
           <Button type="submit" variant="primary" className="w-full py-3" disabled={loading}>
             {loading ? 'Входим...' : 'Войти'}
           </Button>
