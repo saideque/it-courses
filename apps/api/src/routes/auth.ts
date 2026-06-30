@@ -38,7 +38,7 @@ export async function authRoutes(app: FastifyInstance) {
     if (!parsed.success) return reply.status(400).send({ error: 'Validation error', statusCode: 400 })
 
     const { email, password } = parsed.data
-    let user: { id: string; email: string; role: string }
+    let user: { id: string; email: string; name: string | null; avatarUrl: string | null; role: string }
     try {
       user = await authService.login(email, password)
     } catch {
@@ -60,8 +60,13 @@ export async function authRoutes(app: FastifyInstance) {
       const valid = await authService.isRefreshTokenValid(refreshToken)
       if (!valid) return reply.status(401).send({ error: 'Invalid token', statusCode: 401 })
 
-      const newAccessToken = app.signAccess({ userId: payload.userId })
-      const newRefreshToken = app.signRefresh({ userId: payload.userId })
+      // Re-issue with the full payload so role/email survive a refresh
+      // (otherwise premium gating would see role=undefined).
+      const user = await authService.getById(payload.userId)
+      if (!user) return reply.status(401).send({ error: 'Invalid token', statusCode: 401 })
+
+      const newAccessToken = app.signAccess({ userId: user.id, email: user.email, role: user.role })
+      const newRefreshToken = app.signRefresh({ userId: user.id })
       await authService.rotateRefreshToken(refreshToken, payload.userId, newRefreshToken, new Date(Date.now() + REFRESH_EXPIRES_MS))
 
       return reply.send({ data: { accessToken: newAccessToken, refreshToken: newRefreshToken } })

@@ -56,6 +56,8 @@ async function main() {
     for (let i = 0; i < lessons.length; i++) {
       const lc = lessons[i]
       const order = i + 1
+      // Premium courses: first lesson is a free preview, the rest are gated.
+      const isPremium = courseData.isPremium && order > 1
 
       const lesson = await prisma.lesson.upsert({
         where: { courseId_order: { courseId: course.id, order } },
@@ -64,6 +66,7 @@ async function main() {
           theory: lc.theory,
           starterCode: lc.starterCode,
           xpReward: lc.xpReward,
+          isPremium,
         },
         create: {
           courseId: course.id,
@@ -72,7 +75,7 @@ async function main() {
           theory: lc.theory,
           starterCode: lc.starterCode,
           xpReward: lc.xpReward,
-          isPremium: false,
+          isPremium,
         },
       })
 

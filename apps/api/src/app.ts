@@ -9,6 +9,7 @@ import { lessonsRoutes } from './routes/lessons'
 import { progressRoutes } from './routes/progress'
 import { gamificationRoutes } from './routes/gamification'
 import { codeRoutes } from './routes/code'
+import { billingRoutes } from './routes/billing'
 import { prisma } from './lib/prisma'
 
 export async function buildApp(): Promise<FastifyInstance> {
@@ -27,6 +28,7 @@ export async function buildApp(): Promise<FastifyInstance> {
   app.register(progressRoutes, { prefix: '/progress' })
   app.register(gamificationRoutes, { prefix: '/me' })
   app.register(codeRoutes, { prefix: '/code' })
+  app.register(billingRoutes, { prefix: '/billing' })
 
   app.get('/health', async () => ({ status: 'ok' }))
 

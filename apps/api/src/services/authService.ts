@@ -11,7 +11,7 @@ export const authService = {
     const passwordHash = await bcrypt.hash(password, SALT_ROUNDS)
     const user = await prisma.user.create({
       data: { email, passwordHash },
-      select: { id: true, email: true, role: true, createdAt: true },
+      select: { id: true, email: true, name: true, avatarUrl: true, role: true, createdAt: true },
     })
 
     await prisma.userStreak.create({ data: { userId: user.id } })
@@ -26,7 +26,35 @@ export const authService = {
     const valid = await bcrypt.compare(password, user.passwordHash)
     if (!valid) throw new Error('INVALID_CREDENTIALS')
 
-    return { id: user.id, email: user.email, role: user.role }
+    return { id: user.id, email: user.email, name: user.name, avatarUrl: user.avatarUrl, role: user.role }
+  },
+
+  async getById(id: string) {
+    return prisma.user.findUnique({
+      where: { id },
+      select: { id: true, email: true, name: true, avatarUrl: true, role: true, createdAt: true },
+    })
+  },
+
+  async updateProfile(id: string, data: { name?: string | null; avatarUrl?: string | null }) {
+    return prisma.user.update({
+      where: { id },
+      data,
+      select: { id: true, email: true, name: true, avatarUrl: true, role: true, createdAt: true },
+    })
+  },
+
+  async changePassword(id: string, currentPassword: string, newPassword: string) {
+    const user = await prisma.user.findUnique({ where: { id } })
+    if (!user) throw new Error('USER_NOT_FOUND')
+
+    const valid = await bcrypt.compare(currentPassword, user.passwordHash)
+    if (!valid) throw new Error('INVALID_CREDENTIALS')
+
+    const passwordHash = await bcrypt.hash(newPassword, SALT_ROUNDS)
+    await prisma.user.update({ where: { id }, data: { passwordHash } })
+    // Invalidate existing sessions after a password change.
+    await prisma.refreshToken.deleteMany({ where: { userId: id } })
   },
 
   async storeRefreshToken(userId: string, token: string, expiresAt: Date) {

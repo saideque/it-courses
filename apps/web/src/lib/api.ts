@@ -118,4 +118,7 @@ export const api = {
     run: (payload: { code: string; language: string; stdin?: string }) =>
       http.post<{ data: CodeRunResult }>('/code/run', payload),
   },
+  billing: {
+    checkout: () => http.post<{ data: { url: string } }>('/billing/checkout'),
+  },
 }

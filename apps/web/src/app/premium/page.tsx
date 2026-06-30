@@ -1,7 +1,6 @@
-import Link from 'next/link'
-import { Button } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/Badge'
 import { Card } from '@/components/ui/Card'
+import { UpgradeButton } from '@/components/premium/UpgradeButton'
 import { CheckCircle2, Lock } from 'lucide-react'
 
 const FEATURES = [
@@ -37,11 +36,9 @@ export default function PremiumPage() {
         ))}
       </Card>
 
-      <Link href="/auth/register">
-        <Button variant="primary" size="md" className="px-8 py-3 text-base">
-          Попробовать Premium
-        </Button>
-      </Link>
+      <div className="flex justify-center">
+        <UpgradeButton />
+      </div>
     </div>
   )
 }
