@@ -11,6 +11,7 @@ interface AuthState {
   login: (email: string, password: string) => Promise<void>
   register: (email: string, password: string) => Promise<void>
   logout: () => Promise<void>
+  setUser: (user: User) => void
 }
 
 export const useAuthStore = create<AuthState>()(
@@ -42,6 +43,8 @@ export const useAuthStore = create<AuthState>()(
         clearTokens()
         set({ user: null, isAuthenticated: false })
       },
+
+      setUser: (user) => set({ user }),
     }),
     {
       name: 'auth-storage',

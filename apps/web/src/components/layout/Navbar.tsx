@@ -31,7 +31,10 @@ export function Navbar() {
         <div className="hidden md:flex items-center gap-6">
           <Link href="/courses" className="text-sm text-text-muted hover:text-text-primary transition-colors">Курсы</Link>
           {authed && (
-            <Link href="/dashboard" className="text-sm text-text-muted hover:text-text-primary transition-colors">Прогресс</Link>
+            <>
+              <Link href="/dashboard" className="text-sm text-text-muted hover:text-text-primary transition-colors">Прогресс</Link>
+              <Link href="/profile" className="text-sm text-text-muted hover:text-text-primary transition-colors">Профиль</Link>
+            </>
           )}
         </div>
 

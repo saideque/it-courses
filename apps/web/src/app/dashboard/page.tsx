@@ -27,17 +27,26 @@ export default function DashboardPage() {
   const { isAuthenticated, user, hasHydrated } = useAuthStore()
   const router = useRouter()
   const [stats, setStats] = useState<DashboardStats | null>(null)
+  const [upgraded, setUpgraded] = useState(false)
 
   useEffect(() => {
     if (!hasHydrated) return // wait until persisted auth state is restored
     if (!isAuthenticated) { router.push('/auth/login'); return }
     api.me.stats().then(r => setStats(r.data.data as DashboardStats))
+    if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('upgraded') === '1') {
+      setUpgraded(true)
+    }
   }, [hasHydrated, isAuthenticated, router])
 
   if (!stats) return <div className="flex items-center justify-center h-64 text-text-muted">Загрузка...</div>
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-12">
+      {upgraded && (
+        <div className="mb-6 rounded-card border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-300">
+          🎉 Поздравляем! Premium активирован — все курсы разблокированы.
+        </div>
+      )}
       <div className="flex items-center gap-3 mb-2">
         <h1 className="text-2xl font-semibold text-text-primary">Прогресс</h1>
         <XpBadge xp={stats.totalXp} />

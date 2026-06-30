@@ -111,6 +111,11 @@ export const api = {
   },
   me: {
     stats: () => http.get<{ data: UserStats & { achievements: Array<{ id: string; type: string; unlockedAt: string }> } }>('/me/stats'),
+    profile: () => http.get<{ data: User }>('/me/profile'),
+    updateProfile: (data: { name?: string | null; avatarUrl?: string | null }) =>
+      http.patch<{ data: User }>('/me/profile', data),
+    changePassword: (currentPassword: string, newPassword: string) =>
+      http.patch<{ data: { ok: boolean } }>('/me/password', { currentPassword, newPassword }),
   },
   code: {
     submit: (payload: CodeSubmission) =>
