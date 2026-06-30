@@ -10,8 +10,13 @@ const bodySchema = z.object({
 
 const REFRESH_EXPIRES_MS = 7 * 24 * 60 * 60 * 1000
 
+// Tighter limit on credential endpoints to slow brute-force attempts.
+const authRateLimit = {
+  config: { rateLimit: { max: 10, timeWindow: '1 minute' } },
+}
+
 export async function authRoutes(app: FastifyInstance) {
-  app.post('/register', async (req, reply) => {
+  app.post('/register', authRateLimit, async (req, reply) => {
     const parsed = bodySchema.safeParse(req.body)
     if (!parsed.success) return reply.status(400).send({ error: 'Validation error', statusCode: 400 })
 
@@ -28,7 +33,7 @@ export async function authRoutes(app: FastifyInstance) {
     }
   })
 
-  app.post('/login', async (req, reply) => {
+  app.post('/login', authRateLimit, async (req, reply) => {
     const parsed = bodySchema.safeParse(req.body)
     if (!parsed.success) return reply.status(400).send({ error: 'Validation error', statusCode: 400 })
 

@@ -1,6 +1,8 @@
 import Fastify, { FastifyInstance } from 'fastify'
 import { registerCors } from './plugins/cors'
 import { registerJwt } from './plugins/jwt'
+import { registerRedis } from './plugins/redis'
+import { registerSecurity } from './plugins/security'
 import { authRoutes } from './routes/auth'
 import { coursesRoutes } from './routes/courses'
 import { lessonsRoutes } from './routes/lessons'
@@ -15,6 +17,8 @@ export async function buildApp(): Promise<FastifyInstance> {
   })
 
   await registerCors(app)
+  await registerRedis(app)
+  await registerSecurity(app)
   await registerJwt(app)
 
   app.register(authRoutes, { prefix: '/auth' })
