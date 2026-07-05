@@ -6,7 +6,8 @@ import type { Course, Lesson } from '@/types'
 import { api } from '@/lib/api'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
-import { BookOpen, Lock, ArrowRight } from 'lucide-react'
+import { ProgressBar } from '@/components/ui/ProgressBar'
+import { BookOpen, Lock, ArrowRight, CheckCircle2 } from 'lucide-react'
 
 const DIFFICULTY_LABEL: Record<string, string> = {
   BEGINNER: 'Начальный', INTERMEDIATE: 'Средний', ADVANCED: 'Продвинутый',
@@ -26,7 +27,15 @@ export default function CourseOverviewPage() {
     return <div className="flex items-center justify-center h-64 text-text-muted">Загрузка курса...</div>
   }
 
-  const firstLesson = course.lessons?.[0]
+  const lessons = course.lessons ?? []
+  const completedCount = lessons.filter((l) => l.completed).length
+  const total = lessons.length
+  const progressPct = total > 0 ? (completedCount / total) * 100 : 0
+  // Resume at the first unfinished lesson, or start from the beginning.
+  const resumeLesson = lessons.find((l) => !l.completed) ?? lessons[0]
+  const ctaLabel = completedCount === 0 ? 'Начать курс'
+    : completedCount === total ? 'Пройти заново'
+    : 'Продолжить'
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-12">
@@ -53,14 +62,25 @@ export default function CourseOverviewPage() {
         </div>
       </div>
 
-      {/* CTA */}
-      {firstLesson && (
-        <div className="mb-10">
-          <Link href={`/courses/${slug}/lesson/${firstLesson.id}`}>
-            <Button variant="primary" size="md" className="gap-2">
-              Начать курс <ArrowRight size={15} />
-            </Button>
-          </Link>
+      {/* Progress + CTA */}
+      {total > 0 && (
+        <div className="mb-10 space-y-4">
+          {completedCount > 0 && (
+            <div className="max-w-xs">
+              <div className="flex justify-between text-xs text-text-hint mb-1.5">
+                <span>Прогресс</span>
+                <span className="tabular-nums">{completedCount}/{total}</span>
+              </div>
+              <ProgressBar value={progressPct} />
+            </div>
+          )}
+          {resumeLesson && (
+            <Link href={`/courses/${slug}/lesson/${resumeLesson.id}`}>
+              <Button variant="primary" size="md" className="gap-2">
+                {ctaLabel} <ArrowRight size={15} />
+              </Button>
+            </Link>
+          )}
         </div>
       )}
 
@@ -68,16 +88,20 @@ export default function CourseOverviewPage() {
       <div>
         <h2 className="text-base font-medium text-text-primary mb-4 flex items-center gap-2">
           <BookOpen size={16} className="text-text-muted" />
-          Уроки · {course.lessons?.length ?? 0}
+          Уроки · {total}
         </h2>
         <div className="space-y-2">
-          {course.lessons?.map((lesson, idx) => (
+          {lessons.map((lesson, idx) => (
             <Link
               key={lesson.id}
               href={`/courses/${slug}/lesson/${lesson.id}`}
               className="flex items-center gap-4 bg-bg-card border border-border rounded-card px-4 py-3 hover:border-border-strong transition-colors group"
             >
-              <span className="w-6 text-xs text-text-hint tabular-nums text-right">{idx + 1}</span>
+              <span className="w-6 flex justify-end shrink-0">
+                {lesson.completed
+                  ? <CheckCircle2 size={16} className="text-emerald-400" />
+                  : <span className="text-xs text-text-hint tabular-nums">{idx + 1}</span>}
+              </span>
               <span className="flex-1 text-sm text-text-primary group-hover:text-accent transition-colors">{lesson.title}</span>
               <div className="flex items-center gap-2">
                 {lesson.isPremium && <Badge variant="premium"><Lock size={9} className="mr-1" />Premium</Badge>}

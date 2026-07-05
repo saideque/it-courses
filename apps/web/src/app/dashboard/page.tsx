@@ -1,12 +1,15 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
+import type { ContinueItem } from '@/types'
 import { useAuthStore } from '@/store/authStore'
 import { api } from '@/lib/api'
 import { XpBadge } from '@/components/gamification/XpBadge'
 import { StreakBadge } from '@/components/gamification/StreakBadge'
 import { Card } from '@/components/ui/Card'
-import { Trophy, BookOpen, Flame } from 'lucide-react'
+import { ProgressBar } from '@/components/ui/ProgressBar'
+import { Trophy, BookOpen, Flame, ArrowRight } from 'lucide-react'
 
 const ACHIEVEMENT_LABELS: Record<string, string> = {
   FIRST_LESSON: 'Первый урок',  FIRST_COURSE: 'Первый курс',
@@ -27,12 +30,14 @@ export default function DashboardPage() {
   const { isAuthenticated, user, hasHydrated } = useAuthStore()
   const router = useRouter()
   const [stats, setStats] = useState<DashboardStats | null>(null)
+  const [continueItems, setContinueItems] = useState<ContinueItem[]>([])
   const [upgraded, setUpgraded] = useState(false)
 
   useEffect(() => {
     if (!hasHydrated) return // wait until persisted auth state is restored
     if (!isAuthenticated) { router.push('/auth/login'); return }
     api.me.stats().then(r => setStats(r.data.data as DashboardStats))
+    api.me.continue().then(r => setContinueItems(r.data.data)).catch(() => {})
     if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('upgraded') === '1') {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- post-mount client-only read of the Stripe redirect flag
       setUpgraded(true)
@@ -54,6 +59,32 @@ export default function DashboardPage() {
         <StreakBadge streak={stats.currentStreak} />
       </div>
       <p className="text-text-muted text-sm mb-8">{user?.email}</p>
+
+      {/* Continue learning */}
+      {continueItems.length > 0 && (
+        <div className="mb-12">
+          <h2 className="text-base font-medium text-text-primary mb-4">Продолжить обучение</h2>
+          <div className="grid sm:grid-cols-2 gap-3">
+            {continueItems.map((item) => (
+              <Link
+                key={item.slug}
+                href={`/courses/${item.slug}/lesson/${item.nextLessonId}`}
+                className="group bg-bg-card border border-border rounded-card p-4 hover:border-border-strong transition-colors"
+              >
+                <div className="flex items-center gap-3 mb-3">
+                  <div className="w-8 h-8 rounded-lg shrink-0" style={{ background: `${item.iconColor}20` }}>
+                    <div className="w-full h-full rounded-lg" style={{ background: item.iconColor, opacity: 0.5 }} />
+                  </div>
+                  <span className="flex-1 text-sm font-medium text-text-primary group-hover:text-accent transition-colors">{item.title}</span>
+                  <ArrowRight size={15} className="text-text-hint group-hover:text-accent transition-colors" />
+                </div>
+                <ProgressBar value={(item.completed / item.total) * 100} />
+                <p className="text-xs text-text-hint mt-1.5 tabular-nums">{item.completed}/{item.total} уроков</p>
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Stats cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-12">

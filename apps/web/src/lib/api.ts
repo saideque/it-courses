@@ -1,5 +1,5 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios'
-import type { Course, Lesson, UserStats, CodeSubmission, CodeResult, CodeRunResult, User } from '@it-courses/shared'
+import type { Course, Lesson, UserStats, CodeSubmission, CodeResult, CodeRunResult, ContinueItem, User } from '@it-courses/shared'
 
 const baseURL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000'
 
@@ -116,6 +116,7 @@ export const api = {
   me: {
     stats: () => http.get<{ data: UserStats & { achievements: Array<{ id: string; type: string; unlockedAt: string }> } }>('/me/stats'),
     profile: () => http.get<{ data: User }>('/me/profile'),
+    continue: () => http.get<{ data: ContinueItem[] }>('/me/continue'),
     updateProfile: (data: { name?: string | null; avatarUrl?: string | null }) =>
       http.patch<{ data: User }>('/me/profile', data),
     changePassword: (currentPassword: string, newPassword: string) =>
