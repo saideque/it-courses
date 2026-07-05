@@ -60,11 +60,14 @@ export async function authRoutes(app: FastifyInstance) {
     const { refreshToken } = req.body as { refreshToken?: string }
     if (!refreshToken) return reply.status(400).send({ error: 'Missing refresh token', statusCode: 400 })
 
+    let payload: { userId: string }
     try {
-      const payload = app.verifyRefresh(refreshToken)
-      const valid = await authService.isRefreshTokenValid(refreshToken)
-      if (!valid) return reply.status(401).send({ error: 'Invalid token', statusCode: 401 })
+      payload = app.verifyRefresh(refreshToken)
+    } catch {
+      return reply.status(401).send({ error: 'Invalid token', statusCode: 401 })
+    }
 
+    try {
       // Re-issue with the full payload so role/email survive a refresh
       // (otherwise premium gating would see role=undefined).
       const user = await authService.getById(payload.userId)
@@ -72,10 +75,17 @@ export async function authRoutes(app: FastifyInstance) {
 
       const newAccessToken = app.signAccess({ userId: user.id, email: user.email, role: user.role })
       const newRefreshToken = app.signRefresh({ userId: user.id })
-      await authService.rotateRefreshToken(refreshToken, payload.userId, newRefreshToken, new Date(Date.now() + REFRESH_EXPIRES_MS))
+      // Rotation runs reuse detection and revokes the family on token theft.
+      await authService.rotateRefreshToken(refreshToken, newRefreshToken, new Date(Date.now() + REFRESH_EXPIRES_MS))
 
       return reply.send({ data: { accessToken: newAccessToken, refreshToken: newRefreshToken } })
-    } catch {
+    } catch (err: any) {
+      if (err.message === 'TOKEN_REUSE') {
+        return reply.status(401).send({
+          error: 'Сессия отозвана: обнаружено повторное использование токена. Войдите заново.',
+          statusCode: 401,
+        })
+      }
       return reply.status(401).send({ error: 'Invalid token', statusCode: 401 })
     }
   })

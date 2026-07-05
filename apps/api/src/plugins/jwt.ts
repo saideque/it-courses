@@ -1,5 +1,6 @@
 import fastifyJwt from '@fastify/jwt'
 import { FastifyInstance } from 'fastify'
+import { randomUUID } from 'crypto'
 
 export async function registerJwt(app: FastifyInstance) {
   await app.register(fastifyJwt, {
@@ -17,7 +18,9 @@ export async function registerJwt(app: FastifyInstance) {
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   app.decorate('signRefresh', (payload: any) =>
-    (app.jwt as any).sign(payload, {
+    // jti makes every refresh token unique so rotation never collides on the
+    // unique(token) index (two refreshes within the same second, etc.).
+    (app.jwt as any).sign({ ...payload, jti: randomUUID() }, {
       secret: process.env.JWT_REFRESH_SECRET!,
       expiresIn: process.env.JWT_REFRESH_EXPIRES_IN ?? '7d',
     })

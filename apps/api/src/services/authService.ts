@@ -59,27 +59,45 @@ export const authService = {
     await prisma.refreshToken.deleteMany({ where: { userId: id } })
   },
 
+  /** Start a new session: the first token of a fresh token family. */
   async storeRefreshToken(userId: string, token: string, expiresAt: Date) {
-    await prisma.refreshToken.upsert({
-      where: { token },
-      update: { userId, expiresAt },
-      create: { userId, token, expiresAt },
+    await prisma.refreshToken.create({
+      data: { userId, token, expiresAt, familyId: crypto.randomUUID() },
     })
   },
 
-  async rotateRefreshToken(oldToken: string, userId: string, newToken: string, expiresAt: Date) {
-    await prisma.refreshToken.deleteMany({ where: { token: oldToken } })
-    await prisma.refreshToken.create({ data: { userId, token: newToken, expiresAt } })
-  },
+  /**
+   * Rotate a refresh token with reuse detection.
+   * - unknown/expired token → INVALID_TOKEN
+   * - a token already rotated is presented again (theft) → revoke the whole
+   *   session family and throw TOKEN_REUSE
+   * - otherwise tombstone the old token and issue a new one in the same family
+   */
+  async rotateRefreshToken(oldToken: string, newToken: string, expiresAt: Date) {
+    const record = await prisma.refreshToken.findUnique({ where: { token: oldToken } })
+    if (!record) throw new Error('INVALID_TOKEN')
 
-  async isRefreshTokenValid(token: string): Promise<boolean> {
-    const record = await prisma.refreshToken.findUnique({ where: { token } })
-    if (!record) return false
-    if (record.expiresAt < new Date()) {
-      await prisma.refreshToken.delete({ where: { token } })
-      return false
+    if (record.rotatedAt) {
+      // Reuse of an already-consumed token → assume compromise, kill the family.
+      if (record.familyId) {
+        await prisma.refreshToken.deleteMany({ where: { familyId: record.familyId } })
+      } else {
+        await prisma.refreshToken.deleteMany({ where: { userId: record.userId } })
+      }
+      throw new Error('TOKEN_REUSE')
     }
-    return true
+
+    if (record.expiresAt < new Date()) {
+      await prisma.refreshToken.delete({ where: { token: oldToken } })
+      throw new Error('INVALID_TOKEN')
+    }
+
+    await prisma.$transaction([
+      prisma.refreshToken.update({ where: { token: oldToken }, data: { rotatedAt: new Date() } }),
+      prisma.refreshToken.create({
+        data: { userId: record.userId, token: newToken, expiresAt, familyId: record.familyId },
+      }),
+    ])
   },
 
   async revokeRefreshToken(token: string) {
