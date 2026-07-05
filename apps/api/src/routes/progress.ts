@@ -15,8 +15,9 @@ export async function progressRoutes(app: FastifyInstance) {
 
     try {
       const result = await progressService.markLessonComplete(req.user.userId, lessonId, req.user.role)
-      const unlockedAchievements = await gamificationService.checkAndUnlock(req.user.userId)
+      // Update the streak first so streak-based achievements see today's value.
       await gamificationService.updateStreak(req.user.userId)
+      const unlockedAchievements = await gamificationService.checkAndUnlock(req.user.userId)
 
       return reply.send({ data: { ...result, unlockedAchievements } })
     } catch (err: any) {

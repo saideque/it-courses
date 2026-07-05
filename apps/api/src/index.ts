@@ -1,7 +1,15 @@
 import 'dotenv/config'
+import { validateEnv } from './config/env'
 import { buildApp } from './app'
 
 const start = async () => {
+  try {
+    validateEnv()
+  } catch (err) {
+    console.error(`\n✖ ${(err as Error).message}\n`)
+    process.exit(1)
+  }
+
   const app = await buildApp()
   const port = parseInt(process.env.PORT ?? '4000', 10)
 

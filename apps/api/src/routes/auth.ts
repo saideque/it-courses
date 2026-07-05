@@ -3,14 +3,15 @@ import { z } from 'zod'
 import { authService } from '../services/authService'
 import { authenticate } from '../middleware/authenticate'
 import { sendMail } from '../lib/mailer'
+import { passwordSchema } from '../lib/validation'
 
 const APP_URL = process.env.APP_URL ?? 'http://localhost:3000'
-const resetSchema = z.object({ token: z.string().min(1), newPassword: z.string().min(6).max(72) })
+const resetSchema = z.object({ token: z.string().min(1), newPassword: passwordSchema })
 
-const bodySchema = z.object({
-  email: z.string().email(),
-  password: z.string().min(6).max(72),
-})
+// Registration enforces password strength; login only needs a non-empty value
+// (don't lock out users whose password predates a stricter rule).
+const registerSchema = z.object({ email: z.string().email(), password: passwordSchema })
+const loginSchema = z.object({ email: z.string().email(), password: z.string().min(1).max(72) })
 
 const REFRESH_EXPIRES_MS = 7 * 24 * 60 * 60 * 1000
 
@@ -21,8 +22,8 @@ const authRateLimit = {
 
 export async function authRoutes(app: FastifyInstance) {
   app.post('/register', authRateLimit, async (req, reply) => {
-    const parsed = bodySchema.safeParse(req.body)
-    if (!parsed.success) return reply.status(400).send({ error: 'Validation error', statusCode: 400 })
+    const parsed = registerSchema.safeParse(req.body)
+    if (!parsed.success) return reply.status(400).send({ error: 'Пароль должен быть не короче 8 символов', statusCode: 400 })
 
     const { email, password } = parsed.data
     try {
@@ -38,7 +39,7 @@ export async function authRoutes(app: FastifyInstance) {
   })
 
   app.post('/login', authRateLimit, async (req, reply) => {
-    const parsed = bodySchema.safeParse(req.body)
+    const parsed = loginSchema.safeParse(req.body)
     if (!parsed.success) return reply.status(400).send({ error: 'Validation error', statusCode: 400 })
 
     const { email, password } = parsed.data

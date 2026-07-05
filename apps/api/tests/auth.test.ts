@@ -28,8 +28,8 @@ describe('POST /auth/register', () => {
 
   it('returns 409 for duplicate email', async () => {
     const email = `dup+${Date.now()}@example.com`
-    await app.inject({ method: 'POST', url: '/auth/register', payload: { email, password: 'Abc123!' } })
-    const res = await app.inject({ method: 'POST', url: '/auth/register', payload: { email, password: 'Abc123!' } })
+    await app.inject({ method: 'POST', url: '/auth/register', payload: { email, password: 'Abcd1234' } })
+    const res = await app.inject({ method: 'POST', url: '/auth/register', payload: { email, password: 'Abcd1234' } })
     expect(res.statusCode).toBe(409)
   })
 })

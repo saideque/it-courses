@@ -5,10 +5,15 @@ import { progressService } from '../services/progressService'
 import { gamificationService } from '../services/gamificationService'
 import { authenticate } from '../middleware/authenticate'
 
+const MAX_CODE_LENGTH = 50_000
+
+// Code execution is expensive; cap it tighter than the global limiter.
+const runRateLimit = { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }
+
 export async function codeRoutes(app: FastifyInstance) {
   // Raw execution for non-browser languages (Python/Java/C++/SQL/…).
   // The lesson page grades the output client-side against test cases.
-  app.post('/run', { preHandler: authenticate }, async (req, reply) => {
+  app.post('/run', { preHandler: authenticate, ...runRateLimit }, async (req, reply) => {
     const { code, language, stdin } = req.body as {
       code?: string
       language?: string
@@ -16,6 +21,9 @@ export async function codeRoutes(app: FastifyInstance) {
     }
     if (!code || !language) {
       return reply.status(400).send({ error: 'code and language required', statusCode: 400 })
+    }
+    if (code.length > MAX_CODE_LENGTH) {
+      return reply.status(413).send({ error: 'Код слишком большой', statusCode: 413 })
     }
 
     try {

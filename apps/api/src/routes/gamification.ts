@@ -3,15 +3,16 @@ import { z } from 'zod'
 import { gamificationService } from '../services/gamificationService'
 import { authService } from '../services/authService'
 import { authenticate } from '../middleware/authenticate'
+import { passwordSchema, httpUrlSchema } from '../lib/validation'
 
 const profileSchema = z.object({
   name: z.string().trim().max(60).nullish(),
-  avatarUrl: z.string().trim().url().max(500).nullish().or(z.literal('')),
+  avatarUrl: httpUrlSchema.nullish().or(z.literal('')),
 })
 
-const passwordSchema = z.object({
+const changePasswordSchema = z.object({
   currentPassword: z.string().min(1),
-  newPassword: z.string().min(6).max(72),
+  newPassword: passwordSchema,
 })
 
 export async function gamificationRoutes(app: FastifyInstance) {
@@ -39,8 +40,8 @@ export async function gamificationRoutes(app: FastifyInstance) {
   })
 
   app.patch('/password', { preHandler: authenticate }, async (req, reply) => {
-    const parsed = passwordSchema.safeParse(req.body)
-    if (!parsed.success) return reply.status(400).send({ error: 'Пароль должен быть не короче 6 символов', statusCode: 400 })
+    const parsed = changePasswordSchema.safeParse(req.body)
+    if (!parsed.success) return reply.status(400).send({ error: 'Пароль должен быть не короче 8 символов', statusCode: 400 })
 
     try {
       await authService.changePassword(req.user.userId, parsed.data.currentPassword, parsed.data.newPassword)
