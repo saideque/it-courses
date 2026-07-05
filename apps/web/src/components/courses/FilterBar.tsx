@@ -12,12 +12,15 @@ const CATEGORIES = [
 interface FilterBarProps {
   active: string
   onChange: (v: string) => void
+  /** Chip set to render; defaults to course categories. */
+  options?: { value: string; label: string }[]
+  className?: string
 }
 
-export function FilterBar({ active, onChange }: FilterBarProps) {
+export function FilterBar({ active, onChange, options = CATEGORIES, className = 'mb-8' }: FilterBarProps) {
   return (
-    <div className="flex flex-wrap gap-2 mb-8">
-      {CATEGORIES.map(c => (
+    <div className={cn('flex flex-wrap gap-2', className)}>
+      {options.map(c => (
         <button
           key={c.value}
           onClick={() => onChange(c.value)}

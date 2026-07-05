@@ -2,18 +2,30 @@
 import { useEffect, useState } from 'react'
 import type { Course } from '@/types'
 import { api } from '@/lib/api'
+import { useAuthStore } from '@/store/authStore'
 import { CourseCard } from '@/components/courses/CourseCard'
 import { FilterBar } from '@/components/courses/FilterBar'
 import { Search } from 'lucide-react'
 
+// Progress-status chips (only useful when signed in — guests have no progress).
+const PROGRESS_OPTIONS = [
+  { value: '', label: 'Все' },
+  { value: 'in-progress', label: 'В процессе' },
+  { value: 'completed', label: 'Пройденные' },
+]
+
 export default function CoursesPage() {
+  const { isAuthenticated, hasHydrated } = useAuthStore()
   const [courses, setCourses] = useState<Course[]>([])
   const [filter, setFilter] = useState('')
+  const [progressFilter, setProgressFilter] = useState('')
   const [search, setSearch] = useState('')
 
   useEffect(() => {
     api.courses.list().then(r => setCourses(r.data.data))
   }, [])
+
+  const authed = hasHydrated && isAuthenticated
 
   const q = search.trim().toLowerCase()
   const visible = courses.filter(c => {
@@ -21,7 +33,12 @@ export default function CoursesPage() {
     const matchesSearch = q
       ? c.title.toLowerCase().includes(q) || c.description.toLowerCase().includes(q)
       : true
-    return matchesCategory && matchesSearch
+    const done = c.completedLessons ?? 0
+    const matchesProgress =
+      progressFilter === 'in-progress' ? done > 0 && done < c.lessonCount
+      : progressFilter === 'completed' ? c.lessonCount > 0 && done >= c.lessonCount
+      : true
+    return matchesCategory && matchesSearch && matchesProgress
   })
 
   return (
@@ -39,7 +56,15 @@ export default function CoursesPage() {
         />
       </div>
 
-      <FilterBar active={filter} onChange={setFilter} />
+      <FilterBar active={filter} onChange={setFilter} className={authed ? 'mb-3' : 'mb-8'} />
+      {authed && (
+        <FilterBar
+          active={progressFilter}
+          onChange={setProgressFilter}
+          options={PROGRESS_OPTIONS}
+          className="mb-8"
+        />
+      )}
 
       {visible.length > 0 ? (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
@@ -47,7 +72,11 @@ export default function CoursesPage() {
         </div>
       ) : (
         <p className="text-text-muted text-sm py-12 text-center">
-          Ничего не найдено{search ? ` по запросу «${search}»` : ''}.
+          {progressFilter === 'in-progress' && !search
+            ? 'Нет курсов в процессе — открой любой курс и начни первый урок!'
+            : progressFilter === 'completed' && !search
+            ? 'Пока нет пройденных курсов — всё впереди!'
+            : `Ничего не найдено${search ? ` по запросу «${search}»` : ''}.`}
         </p>
       )}
     </div>
