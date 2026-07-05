@@ -65,3 +65,53 @@ describe('GET /me/stats', () => {
     expect(res.statusCode).toBe(401)
   })
 })
+
+describe('FIRST_COURSE achievement', () => {
+  it('unlocks after every lesson of a course is completed', async () => {
+    // Fresh user + a short free course (git has 3 free lessons).
+    const reg = await app.inject({
+      method: 'POST',
+      url: '/auth/register',
+      payload: { email: `firstcourse+${Date.now()}@example.com`, password: 'Password123!' },
+    })
+    const token = reg.json().data.accessToken
+    const h = { authorization: `Bearer ${token}` }
+
+    const course = await app.inject({ method: 'GET', url: '/courses/git' })
+    const lessons = course.json().data.lessons as Array<{ id: string }>
+    expect(lessons.length).toBeGreaterThan(0)
+
+    let unlocked: string[] = []
+    for (const l of lessons) {
+      const res = await app.inject({ method: 'POST', url: '/progress/complete', headers: h, payload: { lessonId: l.id } })
+      unlocked = res.json().data.unlockedAchievements
+    }
+    // The final completion should have unlocked FIRST_COURSE.
+    const stats = await app.inject({ method: 'GET', url: '/me/stats', headers: h })
+    expect(stats.json().data.achievements.some((a: { type: string }) => a.type === 'FIRST_COURSE')).toBe(true)
+  })
+})
+
+describe('GET /me/continue', () => {
+  it('lists started-but-unfinished courses with the next lesson', async () => {
+    const reg = await app.inject({
+      method: 'POST',
+      url: '/auth/register',
+      payload: { email: `continue+${Date.now()}@example.com`, password: 'Password123!' },
+    })
+    const h = { authorization: `Bearer ${reg.json().data.accessToken}` }
+
+    // Complete only the first lesson of javascript → course is in progress.
+    const course = await app.inject({ method: 'GET', url: '/courses/javascript' })
+    const lessons = course.json().data.lessons as Array<{ id: string }>
+    await app.inject({ method: 'POST', url: '/progress/complete', headers: h, payload: { lessonId: lessons[0].id } })
+
+    const res = await app.inject({ method: 'GET', url: '/me/continue', headers: h })
+    expect(res.statusCode).toBe(200)
+    const items = res.json().data as Array<{ slug: string; nextLessonId: string; completed: number }>
+    const js = items.find((i) => i.slug === 'javascript')
+    expect(js).toBeTruthy()
+    expect(js!.completed).toBe(1)
+    expect(js!.nextLessonId).toBe(lessons[1].id)
+  })
+})

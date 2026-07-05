@@ -30,6 +30,17 @@ export interface Course {
   difficulty: Difficulty
   isPremium: boolean
   lessonCount: number
+  completedLessons?: number  // present when fetched by an authenticated user
+}
+
+// One in-progress course for the dashboard "continue learning" section.
+export interface ContinueItem {
+  slug: string
+  title: string
+  iconColor: string
+  completed: number
+  total: number
+  nextLessonId: string
 }
 
 export interface Lesson {
@@ -42,6 +53,7 @@ export interface Lesson {
   testCases: TestCase[]
   isPremium: boolean
   xpReward: number
+  completed?: boolean       // present on course-overview lessons for the current user
 }
 
 export type CheckType = 'STDOUT' | 'CONTAINS'

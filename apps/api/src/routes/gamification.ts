@@ -2,6 +2,7 @@ import { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { gamificationService } from '../services/gamificationService'
 import { authService } from '../services/authService'
+import { progressService } from '../services/progressService'
 import { authenticate } from '../middleware/authenticate'
 import { passwordSchema, httpUrlSchema } from '../lib/validation'
 
@@ -25,6 +26,11 @@ export async function gamificationRoutes(app: FastifyInstance) {
     const user = await authService.getById(req.user.userId)
     if (!user) return reply.status(404).send({ error: 'User not found', statusCode: 404 })
     return reply.send({ data: user })
+  })
+
+  app.get('/continue', { preHandler: authenticate }, async (req, reply) => {
+    const items = await progressService.getContinueLearning(req.user.userId)
+    return reply.send({ data: items })
   })
 
   app.patch('/profile', { preHandler: authenticate }, async (req, reply) => {

@@ -1,6 +1,25 @@
 import { prisma } from '../lib/prisma'
 import { AchievementType } from '@prisma/client'
 
+/** True if the user has completed every lesson of at least one (non-empty) course. */
+async function hasCompletedAnyCourse(userId: string): Promise<boolean> {
+  const [courses, completed] = await Promise.all([
+    prisma.course.findMany({ select: { id: true, _count: { select: { lessons: true } } } }),
+    prisma.userProgress.findMany({
+      where: { userId, completed: true },
+      select: { lesson: { select: { courseId: true } } },
+    }),
+  ])
+
+  const doneByCourse = new Map<string, number>()
+  for (const p of completed) {
+    const cid = p.lesson.courseId
+    doneByCourse.set(cid, (doneByCourse.get(cid) ?? 0) + 1)
+  }
+
+  return courses.some((c) => c._count.lessons > 0 && doneByCourse.get(c.id) === c._count.lessons)
+}
+
 export const gamificationService = {
   async updateStreak(userId: string): Promise<void> {
     const streak = await prisma.userStreak.findUnique({ where: { userId } })
@@ -53,8 +72,14 @@ export const gamificationService = {
     const totalXp = totalProgress._sum.xpEarned ?? 0
     const currentStreak = streak?.currentStreak ?? 0
 
+    // Only run the (heavier) course-completion query if FIRST_COURSE is still locked.
+    const completedAnyCourse = alreadyUnlocked.has('FIRST_COURSE')
+      ? false
+      : await hasCompletedAnyCourse(userId)
+
     const checks: [AchievementType, boolean][] = [
       ['FIRST_LESSON', completedLessons >= 1],
+      ['FIRST_COURSE', completedAnyCourse],
       ['XP_100', totalXp >= 100],
       ['XP_1000', totalXp >= 1000],
       ['STREAK_7', currentStreak >= 7],

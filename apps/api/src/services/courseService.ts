@@ -34,7 +34,19 @@ export const courseService = {
       },
     })
     if (!course) return null
-    return course
+
+    // Flatten each lesson's progress array into a plain `completed` flag.
+    const lessons = course.lessons.map(({ progress, ...lesson }) => ({
+      ...lesson,
+      completed: Array.isArray(progress) ? progress.some((p) => p.completed) : false,
+    }))
+
+    return {
+      ...course,
+      lessons,
+      lessonCount: lessons.length,
+      completedLessons: lessons.filter((l) => l.completed).length,
+    }
   },
 
   async getLessonById(id: string) {

@@ -1,6 +1,35 @@
 import { prisma } from '../lib/prisma'
+import type { ContinueItem } from '@it-courses/shared'
 
 export const progressService = {
+  /** Courses the user has started but not finished, with the next lesson to do. */
+  async getContinueLearning(userId: string): Promise<ContinueItem[]> {
+    const courses = await prisma.course.findMany({
+      orderBy: { order: 'asc' },
+      select: {
+        slug: true,
+        title: true,
+        iconColor: true,
+        lessons: {
+          orderBy: { order: 'asc' },
+          select: { id: true, progress: { where: { userId }, select: { completed: true } } },
+        },
+      },
+    })
+
+    const items: ContinueItem[] = []
+    for (const c of courses) {
+      const total = c.lessons.length
+      if (total === 0) continue
+      const completed = c.lessons.filter((l) => l.progress.some((p) => p.completed)).length
+      if (completed === 0 || completed === total) continue // not started or already done
+      const next = c.lessons.find((l) => !l.progress.some((p) => p.completed))
+      if (!next) continue
+      items.push({ slug: c.slug, title: c.title, iconColor: c.iconColor, completed, total, nextLessonId: next.id })
+    }
+    return items
+  },
+
   async getUserProgress(userId: string) {
     const progress = await prisma.userProgress.findMany({
       where: { userId },
