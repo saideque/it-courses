@@ -1,0 +1,11 @@
+# Applies to the repo-root build context (docker build -f apps/api/Dockerfile .)
+**/node_modules
+**/dist
+**/.next
+**/.turbo
+**/.env
+**/.env.*
+**/*.log
+.git
+.github
+docs

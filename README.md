@@ -58,6 +58,12 @@ pnpm --filter web lint                    # ESLint
 pnpm --filter web build                   # прод-сборка фронтенда
 ```
 
+## Деплой
+
+Продакшн-развёртывание (Vercel + Railway + Neon + Upstash) описано в
+[DEPLOYMENT.md](DEPLOYMENT.md). API упакован в [`apps/api/Dockerfile`](apps/api/Dockerfile)
+(сборка из корня репо: `docker build -f apps/api/Dockerfile -t codehive-api .`).
+
 ## Структура
 
 ```
