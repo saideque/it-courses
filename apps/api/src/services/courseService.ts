@@ -1,11 +1,25 @@
 import { prisma } from '../lib/prisma'
 
 export const courseService = {
-  async listCourses() {
+  async listCourses(userId?: string) {
     const courses = await prisma.course.findMany({
       orderBy: { order: 'asc' },
       include: { _count: { select: { lessons: true } } },
     })
+
+    // For an authenticated user, count completed lessons per course.
+    const completedByCourse = new Map<string, number>()
+    if (userId) {
+      const completed = await prisma.userProgress.findMany({
+        where: { userId, completed: true },
+        select: { lesson: { select: { courseId: true } } },
+      })
+      for (const p of completed) {
+        const cid = p.lesson.courseId
+        completedByCourse.set(cid, (completedByCourse.get(cid) ?? 0) + 1)
+      }
+    }
+
     return courses.map(c => ({
       id: c.id,
       slug: c.slug,
@@ -17,6 +31,7 @@ export const courseService = {
       difficulty: c.difficulty,
       isPremium: c.isPremium,
       lessonCount: c._count.lessons,
+      completedLessons: completedByCourse.get(c.id) ?? 0,
     }))
   },
 

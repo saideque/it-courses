@@ -3,7 +3,14 @@ import { courseService } from '../services/courseService'
 
 export async function coursesRoutes(app: FastifyInstance) {
   app.get('/', async (req, reply) => {
-    const courses = await courseService.listCourses()
+    // optional auth — enriches cards with the user's per-course progress
+    let userId: string | undefined
+    try {
+      await req.jwtVerify()
+      userId = req.user.userId
+    } catch { /* unauthenticated — fine */ }
+
+    const courses = await courseService.listCourses(userId)
     return reply.send({ data: courses })
   })
 
