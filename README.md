@@ -60,8 +60,9 @@ pnpm --filter web build                   # прод-сборка фронтен
 
 ## Деплой
 
-Продакшн-развёртывание (Vercel + Railway + Neon + Upstash) описано в
-[DEPLOYMENT.md](DEPLOYMENT.md). API упакован в [`apps/api/Dockerfile`](apps/api/Dockerfile)
+Продакшн-развёртывание (Vercel + Render + Neon + Upstash, всё бесплатно) описано в
+[DEPLOYMENT.md](DEPLOYMENT.md). Для Render есть Blueprint — [`render.yaml`](render.yaml).
+API упакован в [`apps/api/Dockerfile`](apps/api/Dockerfile)
 (сборка из корня репо: `docker build -f apps/api/Dockerfile -t codehive-api .`).
 
 ## Структура
